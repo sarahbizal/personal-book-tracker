@@ -107,15 +107,18 @@ const bookUpdateSchema = z
     message: "At least one field is required",
   });
 
-//A repeated ?title= arrives as an array, so it fails here instead of searching for "a,b"
+//A repeated param arrives as an array, so it fails here instead of searching for "a,b".
+//Postgres rejects NUL bytes in text, which would otherwise be a 500.
+const queryText = z
+  .string()
+  .trim()
+  .max(200)
+  .regex(/^[^\0]*$/, "Invalid character")
+  .exactOptional();
+
 const booksQuerySchema = z.object({
-  //Postgres rejects NUL bytes in text, which would otherwise be a 500
-  title: z
-    .string()
-    .trim()
-    .max(200)
-    .regex(/^[^\0]*$/, "Invalid character")
-    .exactOptional(),
+  title: queryText,
+  genre: queryText,
 });
 
 const ratingCreateSchema = z.object({
@@ -188,17 +191,17 @@ api.get("/books", async (req: Request, res: Response) => {
     sendValidationError(res, query.error);
     return;
   }
-  const { title } = query.data;
+  const { title, genre } = query.data;
 
-  let books;
+  let books = db.orm.public.Books;
   if (title) {
-    books = await db.orm.public.Books.where((book) =>
-      book.title.ilike(`%${escapeLike(title)}%`),
-    ).all();
-  } else {
-    books = await db.orm.public.Books.all();
+    books = books.where((book) => book.title.ilike(`%${escapeLike(title)}%`));
   }
-  res.json(books);
+  //No wildcards, so it's an exact match that ignores capitalization
+  if (genre) {
+    books = books.where((book) => book.genre.ilike(escapeLike(genre)));
+  }
+  res.json(await books.all());
 });
 
 api.get("/genres", async (req: Request, res: Response) => {

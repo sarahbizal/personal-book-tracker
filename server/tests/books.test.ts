@@ -120,6 +120,105 @@ describe("GET /books", () => {
   });
 });
 
+describe("GET /books genre filter", () => {
+  const books = {
+    fantasyAlpha: { title: "Filter Alpha", genre: "Zfilter Fantasy" },
+    fantasyBeta: { title: "Filter Beta", genre: "Zfilter Fantasy" },
+    mysteryAlpha: { title: "Filter Alpha Two", genre: "Zfilter Mystery" },
+    literalWildcards: { title: "Filter Gamma", genre: "Zfilter_100%" },
+    wildcardLookalike: { title: "Filter Delta", genre: "ZfilterX100 more" },
+  };
+  const ids = {} as Record<keyof typeof books, number>;
+
+  const idsFor = (body: any[]) =>
+    body.map((book) => book.id).sort((a, b) => a - b);
+
+  beforeAll(async () => {
+    for (const [key, book] of Object.entries(books)) {
+      const created = await admin
+        .post("/api/v1/books")
+        .send({ ...book, author: "Filter Author" });
+      expect(created.status).toBe(201);
+      ids[key as keyof typeof books] = created.body.id;
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of Object.values(ids)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("returns only books in that genre", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre: "Zfilter Fantasy" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual(
+      [ids.fantasyAlpha, ids.fantasyBeta].sort((a, b) => a - b),
+    );
+  });
+
+  it("ignores capitalization", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre: "zFILTER fantasy" });
+    expect(idsFor(response.body)).toEqual(
+      [ids.fantasyAlpha, ids.fantasyBeta].sort((a, b) => a - b),
+    );
+  });
+
+  it("matches the whole genre, not part of it", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre: "Zfilter" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it("returns an empty array for a genre that doesn't exist", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre: "zzzznonsensexyz" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it("combines with a title search", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ title: "Alpha", genre: "Zfilter Fantasy" });
+    expect(idsFor(response.body)).toEqual([ids.fantasyAlpha]);
+  });
+
+  it("matches % and _ literally", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre: "Zfilter_100%" });
+    expect(idsFor(response.body)).toEqual([ids.literalWildcards]);
+  });
+
+  it("returns all books when the genre is empty", async () => {
+    const response = await admin.get("/api/v1/books").query({ genre: "" });
+    expect(response.status).toBe(200);
+    expect(response.body.length).toBeGreaterThanOrEqual(
+      Object.keys(books).length,
+    );
+  });
+
+  it("rejects a NUL character in the genre", async () => {
+    const response = await admin.get("/api/v1/books?genre=a%00b");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.genre).toBeDefined();
+  });
+
+  it("rejects a repeated genre param", async () => {
+    const response = await admin.get("/api/v1/books?genre=a&genre=b");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.genre).toBeDefined();
+  });
+});
+
 describe("POST /books", () => {
   let createdBookId: number | undefined;
 
