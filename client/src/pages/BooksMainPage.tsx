@@ -16,7 +16,7 @@ function BooksMainPage() {
   const adminAction = useAdminAction();
   const [books, setBooks] = useState<Book[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
-  //null means no genre is selected, so all books show. Not used for filtering yet: /books only supports ?title=
+  //null means no genre is selected, so all books show
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   //A new object on every search, so searching the same title again still refetches
   const [search, setSearch] = useState({ title: "" });
@@ -29,14 +29,16 @@ function BooksMainPage() {
   const showAddBookModal = isAdmin === true && isAddingBook;
 
   useEffect(() => {
-    //A newer search (or closing the page) sets ignore, so a slower older response is dropped
+    //A newer search or genre (or closing the page) sets ignore, so a slower older response is dropped
     let ignore = false;
+
+    const params = new URLSearchParams();
+    if (search.title) params.set("title", search.title);
+    if (selectedGenre) params.set("genre", selectedGenre);
 
     const loadBooks = async () => {
       try {
-        const data = await fetchJson<Book[]>(
-          `/books?title=${encodeURIComponent(search.title)}`,
-        );
+        const data = await fetchJson<Book[]>(`/books?${params}`);
         if (!ignore) {
           setBooks(data);
         }
@@ -55,7 +57,7 @@ function BooksMainPage() {
     return () => {
       ignore = true;
     };
-  }, [search]);
+  }, [search, selectedGenre]);
 
   useEffect(() => {
     let ignore = false;
@@ -80,6 +82,10 @@ function BooksMainPage() {
   }, []);
 
   const handleSelectGenre = (genre: string | null) => {
+    //The same genre wouldn't rerun the effect, so Loading would never turn off
+    if (genre === selectedGenre) return;
+    setIsLoading(true);
+    setError(null);
     setSelectedGenre(genre);
   };
 
@@ -118,7 +124,7 @@ function BooksMainPage() {
         ? prev
         : [...prev, newBook.genre].sort((a, b) => a.localeCompare(b)),
     );
-    //A new object reruns the books effect, so the new book shows if it matches the search
+    //A new object reruns the books effect, so the new book shows if it matches the search and genre
     setError(null);
     setSearch((prev) => ({ ...prev }));
   });
