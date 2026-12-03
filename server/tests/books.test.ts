@@ -64,6 +64,60 @@ describe("GET /books", () => {
     const found = response.body.some((book: any) => book.id === existingBookId);
     expect(found).toBe(true);
   });
+
+  it("returns all books when the search term is empty or only spaces", async () => {
+    for (const title of ["", "   "]) {
+      const response = await admin.get("/api/v1/books").query({ title });
+      expect(response.status).toBe(200);
+      const found = response.body.some(
+        (book: any) => book.id === existingBookId,
+      );
+      expect(found).toBe(true);
+    }
+  });
+
+  it("trims the search term", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ title: "  Gatsby  " });
+    expect(response.status).toBe(200);
+    const found = response.body.some((book: any) => book.id === existingBookId);
+    expect(found).toBe(true);
+  });
+
+  it("rejects a repeated title param", async () => {
+    const response = await admin.get("/api/v1/books?title=a&title=b");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.title).toBeDefined();
+  });
+
+  it("rejects a title over 200 characters", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ title: "a".repeat(201) });
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.title).toBeDefined();
+  });
+
+  it("allows a 200 character title, counted after trimming", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ title: `  ${"a".repeat(200)}  ` });
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects a NUL character in the title", async () => {
+    const response = await admin.get("/api/v1/books?title=a%00b");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.title).toBeDefined();
+  });
+
+  it("ignores unknown query params", async () => {
+    const response = await admin.get("/api/v1/books").query({ foo: "1" });
+    expect(response.status).toBe(200);
+    const found = response.body.some((book: any) => book.id === existingBookId);
+    expect(found).toBe(true);
+  });
 });
 
 describe("POST /books", () => {
