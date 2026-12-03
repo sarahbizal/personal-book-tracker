@@ -22,7 +22,6 @@ export function useAdminAction() {
       try {
         await action(...args);
       } catch (err) {
-        //The session expired or was deleted on the server, so the header switches to Log in
         if (err instanceof ApiError && err.status === 401) {
           markLoggedOut();
           toast(NO_POWER_MESSAGE);

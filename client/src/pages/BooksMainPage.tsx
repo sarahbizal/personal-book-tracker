@@ -58,7 +58,6 @@ function BooksMainPage() {
   }, [search]);
 
   useEffect(() => {
-    //Skips setting state if the page closes before the request finishes
     let ignore = false;
 
     const loadGenres = async () => {
