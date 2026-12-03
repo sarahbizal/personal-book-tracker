@@ -39,8 +39,14 @@ function AuthProvider({ children }: AuthProviderProps) {
     setIsAdmin(false);
   };
 
+  const markLoggedOut = () => {
+    setIsAdmin(false);
+  };
+
   return (
-    <AuthContext value={{ isAdmin, login, logout }}>{children}</AuthContext>
+    <AuthContext value={{ isAdmin, login, logout, markLoggedOut }}>
+      {children}
+    </AuthContext>
   );
 }
 

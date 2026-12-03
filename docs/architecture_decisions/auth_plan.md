@@ -56,10 +56,10 @@ I'm the only admin and everyone else is a viewer. Viewers can browse everything 
 
 - **Same origin in dev.** A Vite proxy sends `/api/*` to `localhost:3000`. The browser sees one origin, which keeps the cookie first-party and means I don't need CORS credentials setup. `fetchJson` already adds `/api/v1` (#20), so `VITE_API_URL` becomes an empty string in dev. The `if (!API_URL)` check in `api.ts` rejects an empty string right now, so I'll change it to only reject a missing value.
 - **Auth context.** An `AuthProvider` calls `/auth/me` on load and shares `isAdmin`, `login`, and `logout` through React context.
-- **Permission check.** A small `useAdminAction` hook wraps button handlers. If I'm not admin it shows the toast instead of running the action. `fetchJson` also shows the toast on any `401`, so a missed button still ends up in the right place.
+- **Permission check.** A small `useAdminAction` hook wraps button handlers. If I'm not admin it shows the toast instead of running the action. If the action gets a `401` anyway (my session expired or I ran `npm run logout-all`), the hook switches the header back to Log in and shows the same toast. There's no redirect to `/login`, since viewers would get one too and they never need to log in. `fetchJson` throws an `ApiError` with the status so the hook can tell a `401` apart. It doesn't show the toast itself because it lives outside React and can't update `isAdmin`.
 - **Login page.** A `/login` route with one password field and a submit button. After it works, it sends me back to the main page.
 - **Data that depends on who's asking.** `GET /ratings` hides my review text from viewers, so once the client shows ratings, that fetch needs `isAdmin` in its effect dependencies. Otherwise it keeps the old version after I log in or out.
-- **Toasts.** `<Toaster />` from `sonner` goes in `main.tsx`, styled to match the medieval theme.
+- **Toasts.** `<Toaster />` from `sonner` goes in `main.tsx`. It gets styled to match the medieval theme once the site has one.
 
 ### Production
 
@@ -81,7 +81,7 @@ The build doesn't get `client/.env`, so I have to set `VITE_API_URL` in the buil
 - [x] 6. Add rate limiting to login
 - [x] 7. Add the Vite proxy and set `VITE_API_URL` to an empty string in dev
 - [x] 8. Add `AuthProvider`, the login page, and the header Log in and Log out buttons. I combined two steps here since nothing changes data from the client yet, so the toast pieces would have had nothing to use them on
-- [ ] 9. Add `sonner` and `useAdminAction` with the first button that changes data, and hook it into the rest as they get built
+- [x] 9. Add `sonner` and `useAdminAction` with the first button that changes data, and hook it into the rest as they get built
 
 ## Open questions
 

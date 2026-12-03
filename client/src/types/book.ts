@@ -8,3 +8,6 @@ export interface Book {
   readStatus: ReadStatus;
   coverImageUrl: string | null;
 }
+
+//What POST /books takes. The server assigns the id
+export type NewBook = Omit<Book, "id">;
