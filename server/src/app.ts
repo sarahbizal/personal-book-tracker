@@ -107,6 +107,17 @@ const bookUpdateSchema = z
     message: "At least one field is required",
   });
 
+//A repeated ?title= arrives as an array, so it fails here instead of searching for "a,b"
+const booksQuerySchema = z.object({
+  //Postgres rejects NUL bytes in text, which would otherwise be a 500
+  title: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^[^\0]*$/, "Invalid character")
+    .exactOptional(),
+});
+
 const ratingCreateSchema = z.object({
   bookId: dbId,
   rating: z.number().int().min(1).max(5).nullable().exactOptional(),
@@ -172,12 +183,17 @@ api.get("/ratings", async (req: Request, res: Response) => {
 });
 
 api.get("/books", async (req: Request, res: Response) => {
-  const title = req.query.title;
+  const query = booksQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    sendValidationError(res, query.error);
+    return;
+  }
+  const { title } = query.data;
 
   let books;
   if (title) {
     books = await db.orm.public.Books.where((book) =>
-      book.title.ilike(`%${escapeLike(String(title))}%`),
+      book.title.ilike(`%${escapeLike(title)}%`),
     ).all();
   } else {
     books = await db.orm.public.Books.all();
