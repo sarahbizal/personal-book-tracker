@@ -1,7 +1,8 @@
 import placeholderCover from "../../assets/placeholder-cover.jpg";
 
 interface BookCardProps {
-  id: number; // used to link the card to its detail page
+  //Not used yet. For linking the card to its detail page
+  id: number;
   title: string;
   author: string;
   genre: string;

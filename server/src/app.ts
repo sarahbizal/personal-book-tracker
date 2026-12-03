@@ -58,8 +58,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-//Must come after the body parser, cookie parser, and CORS so /api/v1 requests get all three.
-//Router middleware (like auth guards) must be registered before the routes it protects
+//Must come after the body parser, cookie parser, and CORS so /api/v1 requests get all three
 const api = express.Router();
 app.use("/api/v1", api);
 //First, so a flood is cut off before any session lookups. /health stays unlimited for the host's health checks
@@ -271,17 +270,16 @@ api.patch("/ratings/:id", async (req: Request, res: Response) => {
 
   //Not sent leaves a field alone, null clears it
   const { dateFinished, ...fields } = body.data;
-  const changes = {
-    ...fields,
-    ...(dateFinished === undefined
-      ? {}
+  const changes =
+    dateFinished === undefined
+      ? fields
       : {
+          ...fields,
           dateFinished:
             dateFinished === null
               ? null
               : Temporal.PlainDate.from(dateFinished),
-        }),
-  };
+        };
 
   const editRating = await db.orm.public.Ratings.where({
     id: id.data,
@@ -334,7 +332,7 @@ api.use((req: Request, res: Response) => {
     .json({ error: `No route for ${req.method} ${req.originalUrl}` });
 });
 
-//Catch-all error handler. Must stay below every route.
+//Must stay below every route
 //Express spots an error handler by its four arguments, so _req stays
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   //If a response already started, let Express close the connection
