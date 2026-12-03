@@ -5,6 +5,8 @@ export interface AuthState {
   isAdmin: boolean | null;
   login: (password: string) => Promise<void>;
   logout: () => Promise<void>;
+  //For a 401 after the session expired or was deleted on the server
+  markLoggedOut: () => void;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

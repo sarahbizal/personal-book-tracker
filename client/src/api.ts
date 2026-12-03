@@ -4,6 +4,17 @@ const API_URL = import.meta.env.VITE_API_URL?.replace(/\/+$/, "");
 //The version lives in code, not the env var, because this code is written against v1's response shapes
 const API_VERSION_PREFIX = "/api/v1";
 
+//Carries the status so callers can tell a 401 apart from other failures
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -38,8 +49,9 @@ export async function fetchJson<T>(
 
   if (!response.ok) {
     const errorBody = await response.json().catch(() => null);
-    throw new Error(
+    throw new ApiError(
       errorBody?.error ?? `Request failed with status ${response.status}`,
+      response.status,
     );
   }
 

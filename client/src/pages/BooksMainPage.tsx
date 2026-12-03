@@ -1,14 +1,19 @@
-import type { Book } from "../types/book";
+import type { Book, NewBook } from "../types/book";
 import BookGrid from "../components/books/BookGrid";
+import AddBookButton from "../components/books/AddBookButton";
+import AddBookForm from "../components/books/AddBookForm";
+import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
 import Header from "../components/layout/Header";
 import SideBar from "../components/layout/SideBar";
 import { fetchJson } from "../api";
 import { useAuth } from "../components/auth/AuthContext";
+import { useAdminAction } from "../components/auth/useAdminAction";
 
 //Directly renders components for now. Eventually will be swapped out for wrapper component and the props will pass through them.
 function BooksMainPage() {
   const { isAdmin, logout } = useAuth();
+  const adminAction = useAdminAction();
   const [books, setBooks] = useState<Book[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
   //null means no genre is selected, so all books show. Not used for filtering yet: /books only supports ?title=
@@ -19,6 +24,9 @@ function BooksMainPage() {
   const [error, setError] = useState<string | null>(null);
   //Separate from error, which means the books failed and hides the grid
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [isAddingBook, setIsAddingBook] = useState(false);
+  //Closes the modal right away if a 401 logs me out. The dialog's close event then resets isAddingBook through onClose
+  const showAddBookModal = isAdmin === true && isAddingBook;
 
   useEffect(() => {
     //A newer search (or closing the page) sets ignore, so a slower older response is dropped
@@ -91,6 +99,31 @@ function BooksMainPage() {
     }
   };
 
+  const handleOpenAddBook = adminAction(() => {
+    setIsAddingBook(true);
+  });
+
+  const handleCloseAddBook = () => {
+    setIsAddingBook(false);
+  };
+
+  const handleAddBook = adminAction(async (book: NewBook) => {
+    const newBook = await fetchJson<Book>("/books", {
+      method: "POST",
+      body: book,
+    });
+    setIsAddingBook(false);
+    //The server may have matched the genre to an existing one, so use its answer
+    setGenres((prev) =>
+      prev.includes(newBook.genre)
+        ? prev
+        : [...prev, newBook.genre].sort((a, b) => a.localeCompare(b)),
+    );
+    //A new object reruns the books effect, so the new book shows if it matches the search
+    setError(null);
+    setSearch((prev) => ({ ...prev }));
+  });
+
   let content;
   if (isLoading) {
     content = <p role="status">Loading books...</p>;
@@ -116,6 +149,18 @@ function BooksMainPage() {
         onSelectGenre={handleSelectGenre}
       />
       {logoutError && <p role="alert">{logoutError}</p>}
+      <AddBookButton onClick={handleOpenAddBook} />
+      <Modal
+        isOpen={showAddBookModal}
+        title="Add a book"
+        onClose={handleCloseAddBook}
+      >
+        <AddBookForm
+          genres={genres}
+          onSubmit={handleAddBook}
+          onCancel={handleCloseAddBook}
+        />
+      </Modal>
       {error && <p role="alert">{error}</p>}
       {content}
     </div>
