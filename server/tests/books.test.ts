@@ -297,6 +297,92 @@ describe("GET /books read status filter", () => {
   });
 });
 
+describe("GET /books rating filter", () => {
+  const genre = "Zrating Genre";
+  //Each book's ratings, in the order they're added
+  const books = {
+    fiveStars: { title: "Rating Five", readStatus: "read", ratings: [5] },
+    threeStars: { title: "Rating Three", readStatus: "read", ratings: [3] },
+    unrated: { title: "Rating None", readStatus: "want to read", ratings: [] },
+    reread: { title: "Rating Reread", readStatus: "reading", ratings: [2, 5] },
+  };
+  const ids = {} as Record<keyof typeof books, number>;
+
+  const idsFor = (body: any[]) =>
+    body.map((book) => book.id).sort((a, b) => a - b);
+
+  beforeAll(async () => {
+    for (const [key, { ratings, ...book }] of Object.entries(books)) {
+      const created = await admin
+        .post("/api/v1/books")
+        .send({ ...book, genre, author: "Rating Author" });
+      expect(created.status).toBe(201);
+      ids[key as keyof typeof books] = created.body.id;
+      for (const rating of ratings) {
+        const rated = await admin
+          .post("/api/v1/ratings")
+          .send({ bookId: created.body.id, rating });
+        expect(rated.status).toBe(201);
+      }
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of Object.values(ids)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("returns books with a rating of exactly that many stars", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "3" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual([ids.threeStars]);
+  });
+
+  it("matches a reread book on any of its ratings, and lists it once", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "5" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual(
+      [ids.fiveStars, ids.reread].sort((a, b) => a - b),
+    );
+  });
+
+  it("combines with the read status filter", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "5", readStatus: "reading" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual([ids.reread]);
+  });
+
+  it("returns an empty array when no book has that rating", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "1" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it.each(["0", "6", "3.0", "3.5", "03", " 3", "abc", ""])(
+    "rejects %j as a rating",
+    async (rating) => {
+      const response = await admin.get("/api/v1/books").query({ rating });
+      expect(response.status).toBe(400);
+      expect(response.body.details.fieldErrors.rating).toBeDefined();
+    },
+  );
+
+  it("rejects a repeated rating param", async () => {
+    const response = await admin.get("/api/v1/books?rating=3&rating=5");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.rating).toBeDefined();
+  });
+});
+
 describe("POST /books", () => {
   let createdBookId: number | undefined;
 

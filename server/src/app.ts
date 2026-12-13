@@ -120,6 +120,12 @@ const booksQuerySchema = z.object({
   title: queryText,
   genre: queryText,
   readStatus: readStatus.exactOptional(),
+  //Exactly one digit, so "3.0", " 3" and "" get a 400 instead of being coerced
+  rating: z
+    .string()
+    .regex(/^[1-5]$/, "Rating must be a whole number from 1 to 5")
+    .transform(Number)
+    .exactOptional(),
 });
 
 const ratingCreateSchema = z.object({
@@ -192,7 +198,7 @@ api.get("/books", async (req: Request, res: Response) => {
     sendValidationError(res, query.error);
     return;
   }
-  const { title, genre, readStatus: status } = query.data;
+  const { title, genre, readStatus: status, rating: stars } = query.data;
 
   let books = db.orm.public.Books;
   if (title) {
@@ -204,6 +210,12 @@ api.get("/books", async (req: Request, res: Response) => {
   }
   if (status) {
     books = books.where((book) => book.readStatus.eq(status));
+  }
+  //A reread book matches if any of its ratings does, and still shows once
+  if (stars) {
+    books = books.where((book) =>
+      book.ratings.some((rating) => rating.rating.eq(stars)),
+    );
   }
   res.json(await books.all());
 });
