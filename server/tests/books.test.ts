@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { Temporal } from "temporal-polyfill";
 import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
 
 let admin: AdminAgent;
@@ -380,6 +381,131 @@ describe("GET /books rating filter", () => {
     const response = await admin.get("/api/v1/books?rating=3&rating=5");
     expect(response.status).toBe(400);
     expect(response.body.details.fieldErrors.rating).toBeDefined();
+  });
+});
+
+describe("GET /books finished filter", () => {
+  const genre = "Zfinished Genre";
+  const today = Temporal.Now.plainDateISO();
+  const monthsAgo = (months: number) => today.subtract({ months }).toString();
+  //Far enough back that no other test's ratings land in it
+  const oldYear = "1987";
+
+  //Each book's ratings, in the order they're added
+  const books = {
+    recent: [{ rating: 4, dateFinished: monthsAgo(1) }],
+    fiveMonths: [{ rating: 4, dateFinished: monthsAgo(5) }],
+    tenMonths: [{ rating: 2, dateFinished: monthsAgo(10) }],
+    oldYear: [{ rating: 5, dateFinished: `${oldYear}-06-15` }],
+    //A future date is most likely a typo, so it shouldn't count as recent
+    future: [{ rating: 4, dateFinished: monthsAgo(-1) }],
+    noDate: [{ rating: 4 }],
+    reread: [
+      { rating: 5, dateFinished: `${oldYear}-02-01` },
+      { rating: 3, dateFinished: monthsAgo(1) },
+    ],
+  };
+  const ids = {} as Record<keyof typeof books, number>;
+
+  const idsFor = (body: any[]) =>
+    body.map((book) => book.id).sort((a, b) => a - b);
+  const sorted = (...bookIds: number[]) => bookIds.sort((a, b) => a - b);
+
+  beforeAll(async () => {
+    for (const [key, ratings] of Object.entries(books)) {
+      const created = await admin
+        .post("/api/v1/books")
+        .send({ title: `Finished ${key}`, genre, author: "Finished Author" });
+      expect(created.status).toBe(201);
+      ids[key as keyof typeof books] = created.body.id;
+      for (const rating of ratings) {
+        const rated = await admin
+          .post("/api/v1/ratings")
+          .send({ bookId: created.body.id, ...rating });
+        expect(rated.status).toBe(201);
+      }
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of Object.values(ids)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it.each([
+    ["3m", ["recent", "reread"]],
+    ["6m", ["recent", "fiveMonths", "reread"]],
+    ["12m", ["recent", "fiveMonths", "tenMonths", "reread"]],
+    [oldYear, ["oldYear", "reread"]],
+  ] as const)(
+    "finished=%s returns books finished in that range",
+    async (finished, expected) => {
+      const response = await admin
+        .get("/api/v1/books")
+        .query({ genre, finished });
+      expect(response.status).toBe(200);
+      expect(idsFor(response.body)).toEqual(
+        sorted(...expected.map((key) => ids[key])),
+      );
+    },
+  );
+
+  it("needs the stars and date to match the same rating", async () => {
+    //The reread book's 5 stars are from 1987, not the last 3 months
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "5", finished: "3m" });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([]);
+  });
+
+  it("matches when the stars and date are on the same rating", async () => {
+    const recent = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "3", finished: "3m" });
+    expect(idsFor(recent.body)).toEqual([ids.reread]);
+
+    const old = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "5", finished: oldYear });
+    expect(idsFor(old.body)).toEqual(sorted(ids.oldYear, ids.reread));
+  });
+
+  it("still filters by stars alone", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, rating: "4" });
+    expect(idsFor(response.body)).toEqual(
+      sorted(ids.recent, ids.fiveMonths, ids.future, ids.noDate),
+    );
+  });
+
+  it.each(["2m", "3M", "25", "20255", "0000", "last3", ""])(
+    "rejects %j as finished",
+    async (finished) => {
+      const response = await admin.get("/api/v1/books").query({ finished });
+      expect(response.status).toBe(400);
+      expect(response.body.details.fieldErrors.finished).toBeDefined();
+    },
+  );
+
+  it("rejects a repeated finished param", async () => {
+    const response = await admin.get("/api/v1/books?finished=3m&finished=6m");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.finished).toBeDefined();
+  });
+
+  describe("GET /finished-years", () => {
+    it("lists each year once, newest first", async () => {
+      const response = await admin.get("/api/v1/finished-years");
+      expect(response.status).toBe(200);
+      const years: number[] = response.body;
+      //Two ratings were finished in 1987
+      expect(years.filter((year) => year === Number(oldYear))).toHaveLength(1);
+      expect(years).toContain(today.subtract({ months: 1 }).year);
+      expect(years).toEqual([...years].sort((a, b) => b - a));
+    });
   });
 });
 
