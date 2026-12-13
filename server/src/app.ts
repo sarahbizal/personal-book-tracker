@@ -12,6 +12,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { and } from "@prisma/orm-postgres/orm-client";
 import { createAuth, requireAdmin } from "./auth.js";
 import { isValidPasswordHash } from "./password.js";
 
@@ -126,7 +127,24 @@ const booksQuerySchema = z.object({
     .regex(/^[1-5]$/, "Rating must be a whole number from 1 to 5")
     .transform(Number)
     .exactOptional(),
+  finished: z
+    .string()
+    .regex(/^(3m|6m|12m|[1-9]\d{3})$/, "Use 3m, 6m, 12m, or a year like 2025")
+    .exactOptional(),
 });
+
+//"Today" is in the server's time zone, so near midnight the cutoff can be a day off from mine
+function finishedRange(finished: string) {
+  if (finished.endsWith("m")) {
+    const to = Temporal.Now.plainDateISO();
+    return { from: to.subtract({ months: parseInt(finished) }), to };
+  }
+  const year = Number(finished);
+  return {
+    from: Temporal.PlainDate.from({ year, month: 1, day: 1 }),
+    to: Temporal.PlainDate.from({ year, month: 12, day: 31 }),
+  };
+}
 
 const ratingCreateSchema = z.object({
   bookId: dbId,
@@ -198,7 +216,13 @@ api.get("/books", async (req: Request, res: Response) => {
     sendValidationError(res, query.error);
     return;
   }
-  const { title, genre, readStatus: status, rating: stars } = query.data;
+  const {
+    title,
+    genre,
+    readStatus: status,
+    rating: stars,
+    finished,
+  } = query.data;
 
   let books = db.orm.public.Books;
   if (title) {
@@ -211,10 +235,24 @@ api.get("/books", async (req: Request, res: Response) => {
   if (status) {
     books = books.where((book) => book.readStatus.eq(status));
   }
-  //A reread book matches if any of its ratings does, and still shows once
-  if (stars) {
+  //A reread book matches if any of its ratings does, and still shows once.
+  //Stars and date finished share one .some() so they have to match the same rating
+  if (stars || finished) {
+    const range = finished ? finishedRange(finished) : null;
     books = books.where((book) =>
-      book.ratings.some((rating) => rating.rating.eq(stars)),
+      book.ratings.some((rating) => {
+        const conditions: Parameters<typeof and>[number][] = [];
+        if (stars) {
+          conditions.push(rating.rating.eq(stars));
+        }
+        if (range) {
+          conditions.push(
+            rating.dateFinished.gte(range.from),
+            rating.dateFinished.lte(range.to),
+          );
+        }
+        return and(...conditions);
+      }),
     );
   }
   res.json(await books.all());
@@ -226,6 +264,15 @@ api.get("/genres", async (req: Request, res: Response) => {
     .orderBy((book) => book.genre.asc())
     .all();
   res.json(rows.map((row) => row.genre));
+});
+
+api.get("/finished-years", async (req: Request, res: Response) => {
+  const rows = await db.orm.public.Ratings.select("dateFinished")
+    .where((rating) => rating.dateFinished.isNotNull())
+    .distinct("dateFinished")
+    .all();
+  const years = new Set(rows.map((row) => row.dateFinished!.year));
+  res.json([...years].sort((a, b) => b - a));
 });
 
 api.post("/books", async (req: Request, res: Response) => {
