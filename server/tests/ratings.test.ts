@@ -195,6 +195,17 @@ describe("rating failure cases", () => {
     expect(response.body.details.fieldErrors.dateFinished).toBeDefined();
   });
 
+  //Postgres has no year 0, so this used to be a 500
+  it("returns 400 when the year is 0000", async () => {
+    const response = await admin
+      .post("/api/v1/ratings")
+      .send({ bookId: existingBookId, dateFinished: "0000-01-01" });
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.dateFinished).toContain(
+      "Year must be 0001 or later",
+    );
+  });
+
   it("returns 400 when the id is not a number", async () => {
     const response = await admin.delete("/api/v1/ratings/abc");
     expect(response.status).toBe(400);

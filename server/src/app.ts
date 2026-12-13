@@ -88,12 +88,29 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const requiredText = z.string().trim().min(1);
 const readStatus = z.enum(["want to read", "reading", "read"]);
 
+//Postgres has no year 0, so "0000-01-01" would otherwise be a 500
+const dateFinished = z.iso
+  .date()
+  .refine((date) => !date.startsWith("0000"), "Year must be 0001 or later");
+
+const ratingFields = z.object({
+  rating: z.number().int().min(1).max(5).nullable().exactOptional(),
+  bookReviewText: z.string().nullable().exactOptional(),
+  dateFinished: dateFinished.nullable().exactOptional(),
+});
+
+const nonEmptyRatingFields = ratingFields.refine(
+  (body) => Object.keys(body).length > 0,
+  { message: "At least one field is required" },
+);
+
 const bookCreateSchema = z.object({
   title: requiredText,
   author: requiredText,
   genre: requiredText,
   readStatus: readStatus.exactOptional(),
   coverImageUrl: httpUrl.nullable().exactOptional(),
+  rating: nonEmptyRatingFields.exactOptional(),
 });
 
 const bookUpdateSchema = z
@@ -146,18 +163,11 @@ function finishedRange(finished: string) {
   };
 }
 
-const ratingCreateSchema = z.object({
-  bookId: dbId,
-  rating: z.number().int().min(1).max(5).nullable().exactOptional(),
-  bookReviewText: z.string().nullable().exactOptional(),
-  dateFinished: z.iso.date().nullable().exactOptional(),
-});
+const ratingCreateSchema = ratingFields.extend({ bookId: dbId });
 
-const ratingUpdateSchema = ratingCreateSchema
-  .omit({ bookId: true })
-  .refine((body) => Object.keys(body).length > 0, {
-    message: "At least one field is required",
-  });
+function toPlainDate(date: string | null | undefined) {
+  return date ? Temporal.PlainDate.from(date) : null;
+}
 
 function sendValidationError(res: Response, error: z.ZodError) {
   res.status(400).json({
@@ -266,7 +276,7 @@ api.get("/genres", async (req: Request, res: Response) => {
   res.json(rows.map((row) => row.genre));
 });
 
-api.get("/finished-years", async (req: Request, res: Response) => {
+api.get("/finished-years", async (_req: Request, res: Response) => {
   const rows = await db.orm.public.Ratings.select("dateFinished")
     .where((rating) => rating.dateFinished.isNotNull())
     .distinct("dateFinished")
@@ -282,9 +292,20 @@ api.post("/books", async (req: Request, res: Response) => {
     return;
   }
 
-  const newBook = await db.orm.public.Books.create({
-    ...body.data,
-    genre: await matchExistingGenre(body.data.genre),
+  const { rating, ...book } = body.data;
+  const genre = await matchExistingGenre(book.genre);
+  //Every query in here goes through tx. A db.orm query would run outside the transaction and not roll back
+  const newBook = await db.transaction(async (tx) => {
+    const created = await tx.orm.public.Books.create({ ...book, genre });
+    if (rating) {
+      const { dateFinished, ...fields } = rating;
+      await tx.orm.public.Ratings.create({
+        ...fields,
+        bookId: created.id,
+        dateFinished: toPlainDate(dateFinished),
+      });
+    }
+    return created;
   });
   res.status(201).json(newBook);
 });
@@ -305,7 +326,7 @@ api.post("/ratings", async (req: Request, res: Response) => {
 
   const newRating = await db.orm.public.Ratings.create({
     ...fields,
-    dateFinished: dateFinished ? Temporal.PlainDate.from(dateFinished) : null,
+    dateFinished: toPlainDate(dateFinished),
   });
   res.status(201).json(newRating);
 });
@@ -344,7 +365,7 @@ api.patch("/ratings/:id", async (req: Request, res: Response) => {
     sendInvalidId(res);
     return;
   }
-  const body = ratingUpdateSchema.safeParse(req.body);
+  const body = nonEmptyRatingFields.safeParse(req.body);
   if (!body.success) {
     sendValidationError(res, body.error);
     return;
@@ -357,10 +378,7 @@ api.patch("/ratings/:id", async (req: Request, res: Response) => {
       ? fields
       : {
           ...fields,
-          dateFinished:
-            dateFinished === null
-              ? null
-              : Temporal.PlainDate.from(dateFinished),
+          dateFinished: toPlainDate(dateFinished),
         };
 
   const editRating = await db.orm.public.Ratings.where({
