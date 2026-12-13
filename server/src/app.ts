@@ -119,6 +119,7 @@ const queryText = z
 const booksQuerySchema = z.object({
   title: queryText,
   genre: queryText,
+  readStatus: readStatus.exactOptional(),
 });
 
 const ratingCreateSchema = z.object({
@@ -191,7 +192,7 @@ api.get("/books", async (req: Request, res: Response) => {
     sendValidationError(res, query.error);
     return;
   }
-  const { title, genre } = query.data;
+  const { title, genre, readStatus: status } = query.data;
 
   let books = db.orm.public.Books;
   if (title) {
@@ -200,6 +201,9 @@ api.get("/books", async (req: Request, res: Response) => {
   //No wildcards, so it's an exact match that ignores capitalization
   if (genre) {
     books = books.where((book) => book.genre.ilike(escapeLike(genre)));
+  }
+  if (status) {
+    books = books.where((book) => book.readStatus.eq(status));
   }
   res.json(await books.all());
 });

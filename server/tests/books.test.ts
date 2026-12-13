@@ -219,6 +219,84 @@ describe("GET /books genre filter", () => {
   });
 });
 
+describe("GET /books read status filter", () => {
+  const genre = "Zstatus Genre";
+  const books = {
+    wantAlpha: { title: "Status Alpha", readStatus: "want to read" },
+    readingBeta: { title: "Status Beta", readStatus: "reading" },
+    readGamma: { title: "Status Gamma", readStatus: "read" },
+    readAlpha: { title: "Status Alpha Two", readStatus: "read" },
+  };
+  const ids = {} as Record<keyof typeof books, number>;
+
+  const idsFor = (body: any[]) =>
+    body.map((book) => book.id).sort((a, b) => a - b);
+
+  beforeAll(async () => {
+    for (const [key, book] of Object.entries(books)) {
+      const created = await admin
+        .post("/api/v1/books")
+        .send({ ...book, genre, author: "Status Author" });
+      expect(created.status).toBe(201);
+      ids[key as keyof typeof books] = created.body.id;
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of Object.values(ids)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("returns only books with that read status", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, readStatus: "read" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual(
+      [ids.readGamma, ids.readAlpha].sort((a, b) => a - b),
+    );
+  });
+
+  it("combines with a title search", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ title: "Alpha", genre, readStatus: "read" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual([ids.readAlpha]);
+  });
+
+  it("matches a read status with spaces", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ genre, readStatus: "want to read" });
+    expect(response.status).toBe(200);
+    expect(idsFor(response.body)).toEqual([ids.wantAlpha]);
+  });
+
+  it("rejects an empty readStatus", async () => {
+    const response = await admin.get("/api/v1/books?readStatus=");
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.readStatus).toBeDefined();
+  });
+
+  it("rejects a read status that isn't one of the options", async () => {
+    const response = await admin
+      .get("/api/v1/books")
+      .query({ readStatus: "finished" });
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.readStatus).toBeDefined();
+  });
+
+  it("rejects a repeated readStatus param", async () => {
+    const response = await admin.get(
+      "/api/v1/books?readStatus=read&readStatus=reading",
+    );
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.readStatus).toBeDefined();
+  });
+});
+
 describe("POST /books", () => {
   let createdBookId: number | undefined;
 
