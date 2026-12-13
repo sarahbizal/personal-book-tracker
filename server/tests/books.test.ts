@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { Temporal } from "temporal-polyfill";
 import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
+import { db } from "../prisma/db.js";
 
 let admin: AdminAgent;
 
@@ -506,6 +507,127 @@ describe("GET /books finished filter", () => {
       expect(years).toContain(today.subtract({ months: 1 }).year);
       expect(years).toEqual([...years].sort((a, b) => b - a));
     });
+  });
+});
+
+describe("POST /books with a rating", () => {
+  const book = { author: "Nested Author", genre: "Znested Genre" };
+  const createdIds: number[] = [];
+
+  //Finds what a test saved by its unique title and review, so other tests' data can't interfere
+  const savedBooks = async (title: string) =>
+    (await admin.get("/api/v1/books").query({ title })).body;
+  const savedRatings = async (bookReviewText: string) =>
+    (await admin.get("/api/v1/ratings")).body.filter(
+      (rating: any) => rating.bookReviewText === bookReviewText,
+    );
+
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    for (const id of createdIds) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("saves the book and its rating", async () => {
+    const response = await admin.post("/api/v1/books").send({
+      ...book,
+      title: "Nested With Rating",
+      readStatus: "read",
+      rating: {
+        rating: 5,
+        dateFinished: "2026-11-30",
+        bookReviewText: "Nested review one",
+      },
+    });
+    expect(response.status).toBe(201);
+    createdIds.push(response.body.id);
+    //The response is still just the book
+    expect(response.body.title).toBe("Nested With Rating");
+    expect(response.body.rating).toBeUndefined();
+
+    const ratings = await savedRatings("Nested review one");
+    expect(ratings).toHaveLength(1);
+    expect(ratings[0]).toMatchObject({
+      bookId: response.body.id,
+      rating: 5,
+      dateFinished: "2026-11-30",
+    });
+  });
+
+  it("saves a rating with only some fields", async () => {
+    const response = await admin.post("/api/v1/books").send({
+      ...book,
+      title: "Nested Only Review",
+      rating: { bookReviewText: "Nested review two" },
+    });
+    expect(response.status).toBe(201);
+    createdIds.push(response.body.id);
+
+    const ratings = await savedRatings("Nested review two");
+    expect(ratings).toHaveLength(1);
+    expect(ratings[0]).toMatchObject({
+      bookId: response.body.id,
+      rating: null,
+      dateFinished: null,
+    });
+  });
+
+  it("saves a book without a rating like before", async () => {
+    const response = await admin
+      .post("/api/v1/books")
+      .send({ ...book, title: "Nested No Rating" });
+    expect(response.status).toBe(201);
+    createdIds.push(response.body.id);
+
+    const ratings = (await admin.get("/api/v1/ratings")).body.filter(
+      (rating: any) => rating.bookId === response.body.id,
+    );
+    expect(ratings).toEqual([]);
+  });
+
+  it.each([
+    ["stars out of range", { rating: 6 }, "Too big: expected number to be <=5"],
+    ["an empty rating", {}, "At least one field is required"],
+    ["year 0000", { dateFinished: "0000-01-01" }, "Year must be 0001 or later"],
+    [
+      "a date that isn't real",
+      { dateFinished: "2026-02-30" },
+      "Invalid ISO date",
+    ],
+  ])("rejects %s and saves no book", async (_case, rating, message) => {
+    const title = "Nested Rejected";
+    const response = await admin
+      .post("/api/v1/books")
+      .send({ ...book, title, rating });
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.rating).toContain(message);
+    expect(await savedBooks(title)).toEqual([]);
+  });
+
+  //Runs the real transaction, then throws after both inserts, so Postgres has to undo them
+  it("rolls back the book and rating when the transaction fails", async () => {
+    //The forced error is expected, so keep its stack trace out of the test output
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const realTransaction = db.transaction.bind(db);
+    vi.spyOn(db, "transaction").mockImplementationOnce((fn) =>
+      realTransaction(async (tx) => {
+        await fn(tx);
+        throw new Error("Forced failure after both inserts");
+      }),
+    );
+
+    const title = "Nested Rolled Back";
+    const response = await admin.post("/api/v1/books").send({
+      ...book,
+      title,
+      rating: { rating: 4, bookReviewText: "Nested review rolled back" },
+    });
+    expect(response.status).toBe(500);
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+
+    expect(await savedBooks(title)).toEqual([]);
+    expect(await savedRatings("Nested review rolled back")).toEqual([]);
   });
 });
 
