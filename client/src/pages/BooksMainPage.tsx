@@ -17,6 +17,7 @@ function BooksMainPage() {
   const adminAction = useAdminAction();
   const [books, setBooks] = useState<Book[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
+  const [finishedYears, setFinishedYears] = useState<number[]>([]);
   //null means no genre is selected, so all books show
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   //A new object on every search, so searching the same title again still refetches
@@ -24,6 +25,7 @@ function BooksMainPage() {
   const [filters, setFilters] = useState<BookFilters>({
     readStatus: null,
     rating: null,
+    finished: null,
   });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +44,7 @@ function BooksMainPage() {
     if (selectedGenre) params.set("genre", selectedGenre);
     if (filters.readStatus) params.set("readStatus", filters.readStatus);
     if (filters.rating) params.set("rating", String(filters.rating));
+    if (filters.finished) params.set("finished", filters.finished);
 
     const loadBooks = async () => {
       try {
@@ -82,6 +85,26 @@ function BooksMainPage() {
       }
     };
     loadGenres();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadFinishedYears = async () => {
+      try {
+        const data = await fetchJson<number[]>("/finished-years");
+        if (!ignore) {
+          setFinishedYears(data);
+        }
+      } catch {
+        //Not worth hiding the books over. The dropdown still has the month options
+      }
+    };
+    loadFinishedYears();
 
     return () => {
       ignore = true;
@@ -179,7 +202,11 @@ function BooksMainPage() {
           onCancel={handleCloseAddBook}
         />
       </Modal>
-      <FilterBar filters={filters} onChangeFilters={handleChangeFilters} />
+      <FilterBar
+        filters={filters}
+        finishedYears={finishedYears}
+        onChangeFilters={handleChangeFilters}
+      />
       {error && <p role="alert">{error}</p>}
       {content}
     </div>
