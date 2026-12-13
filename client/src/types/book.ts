@@ -1,4 +1,6 @@
-export type ReadStatus = "want to read" | "reading" | "read";
+export const READ_STATUSES = ["want to read", "reading", "read"] as const;
+
+export type ReadStatus = (typeof READ_STATUSES)[number];
 
 export interface Book {
   id: number;
@@ -11,3 +13,9 @@ export interface Book {
 
 //What POST /books takes. The server assigns the id
 export type NewBook = Omit<Book, "id">;
+
+//null means that filter isn't set, so it doesn't narrow the list
+export interface BookFilters {
+  readStatus: ReadStatus | null;
+  rating: number | null;
+}

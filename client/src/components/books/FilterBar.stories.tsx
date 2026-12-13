@@ -1,0 +1,56 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, within } from "storybook/test";
+import FilterBar from "./FilterBar";
+
+const meta: Meta<typeof FilterBar> = {
+  component: FilterBar,
+  args: {
+    filters: { readStatus: null, rating: null },
+    onChangeFilters: fn(),
+  },
+  //Controlled, so the story holds the filters the way BooksMainPage does
+  render: function Render(args) {
+    const [filters, setFilters] = useState(args.filters);
+
+    return (
+      <FilterBar
+        {...args}
+        filters={filters}
+        onChangeFilters={(newFilters) => {
+          setFilters(newFilters);
+          args.onChangeFilters(newFilters);
+        }}
+      />
+    );
+  },
+};
+export default meta;
+
+type Story = StoryObj<typeof FilterBar>;
+
+export const Primary: Story = {};
+
+export const CombineFilters: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Read status" }),
+      "Read",
+    );
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Stars" }),
+      "5 stars",
+    );
+
+    await expect(args.onChangeFilters).toHaveBeenNthCalledWith(1, {
+      readStatus: "read",
+      rating: null,
+    });
+    await expect(args.onChangeFilters).toHaveBeenNthCalledWith(2, {
+      readStatus: "read",
+      rating: 5,
+    });
+  },
+};
