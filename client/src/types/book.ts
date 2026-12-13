@@ -11,8 +11,15 @@ export interface Book {
   coverImageUrl: string | null;
 }
 
+//The optional rating POST /books saves with the book. Leave out what I didn't fill in
+export interface NewRating {
+  rating?: number;
+  dateFinished?: string;
+  bookReviewText?: string;
+}
+
 //What POST /books takes. The server assigns the id
-export type NewBook = Omit<Book, "id">;
+export type NewBook = Omit<Book, "id"> & { rating?: NewRating };
 
 //null means that filter isn't set, so it doesn't narrow the list
 export interface BookFilters {

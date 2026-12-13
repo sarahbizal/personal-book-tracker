@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import AddBookForm from "./AddBookForm";
+import { todayLocal } from "../../dates";
 
 const meta: Meta<typeof AddBookForm> = {
   component: AddBookForm,
@@ -26,11 +27,137 @@ export const SubmitBook: Story = {
     await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
     await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
 
+    //Date finished starts as today, so a read book gets a rating with just that
     await expect(args.onSubmit).toHaveBeenCalledWith({
       title: "The Hobbit",
       author: "J.R.R. Tolkien",
       genre: "Fantasy",
       readStatus: "read",
+      coverImageUrl: null,
+      rating: { dateFinished: todayLocal() },
+    });
+  },
+};
+
+export const RatingDetailsOnlyWhenRead: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(
+      canvas.getByRole("group", { name: "Book details" }),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("group", { name: "Rating details" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
+
+    await expect(
+      canvas.getByRole("group", { name: "Rating details" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Stars")).toHaveDisplayValue("No stars");
+    await expect(canvas.getByLabelText("Date finished (optional)")).toHaveValue(
+      todayLocal(),
+    );
+  },
+};
+
+export const SubmitWithRating: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.type(canvas.getByLabelText("Title"), "Dune");
+    await userEvent.type(canvas.getByLabelText("Author"), "Frank Herbert");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Sci-fi");
+    await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
+    await userEvent.selectOptions(canvas.getByLabelText("Stars"), "4 stars");
+    const date = canvas.getByLabelText("Date finished (optional)");
+    await userEvent.clear(date);
+    await userEvent.type(date, "2026-11-30");
+    await userEvent.type(
+      canvas.getByLabelText("Review (optional)"),
+      "  Loved the worms ",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      title: "Dune",
+      author: "Frank Herbert",
+      genre: "Sci-fi",
+      readStatus: "read",
+      coverImageUrl: null,
+      rating: {
+        rating: 4,
+        dateFinished: "2026-11-30",
+        bookReviewText: "Loved the worms",
+      },
+    });
+  },
+};
+
+//An old read where I don't remember the date or want to rate it
+export const ReadWithEmptyRating: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.type(canvas.getByLabelText("Title"), "Emma");
+    await userEvent.type(canvas.getByLabelText("Author"), "Jane Austen");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Classic");
+    await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
+    await userEvent.clear(canvas.getByLabelText("Date finished (optional)"));
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      title: "Emma",
+      author: "Jane Austen",
+      genre: "Classic",
+      readStatus: "read",
+      coverImageUrl: null,
+    });
+  },
+};
+
+export const BlocksFutureDateFinished: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowText = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+
+    await userEvent.type(canvas.getByLabelText("Title"), "Dune");
+    await userEvent.type(canvas.getByLabelText("Author"), "Frank Herbert");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Sci-fi");
+    await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
+    const date = canvas.getByLabelText("Date finished (optional)");
+    await userEvent.clear(date);
+    await userEvent.type(date, tomorrowText);
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(date).toBeInvalid();
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+export const RatingNotSentWhenNotRead: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.type(canvas.getByLabelText("Title"), "Dracula");
+    await userEvent.type(canvas.getByLabelText("Author"), "Bram Stoker");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Horror");
+    await userEvent.selectOptions(canvas.getByLabelText("Read status"), "read");
+    await userEvent.selectOptions(canvas.getByLabelText("Stars"), "5 stars");
+    await userEvent.selectOptions(
+      canvas.getByLabelText("Read status"),
+      "reading",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      title: "Dracula",
+      author: "Bram Stoker",
+      genre: "Horror",
+      readStatus: "reading",
       coverImageUrl: null,
     });
   },

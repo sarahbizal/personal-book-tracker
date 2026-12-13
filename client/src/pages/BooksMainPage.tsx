@@ -160,6 +160,14 @@ function BooksMainPage() {
         ? prev
         : [...prev, newBook.genre].sort((a, b) => a.localeCompare(b)),
     );
+    const finishedYear = Number(book.rating?.dateFinished?.slice(0, 4));
+    if (finishedYear) {
+      setFinishedYears((prev) =>
+        prev.includes(finishedYear)
+          ? prev
+          : [...prev, finishedYear].sort((a, b) => b - a),
+      );
+    }
     //A new object reruns the books effect, so the new book shows if it matches the search, genre and filters
     setError(null);
     setSearch((prev) => ({ ...prev }));
