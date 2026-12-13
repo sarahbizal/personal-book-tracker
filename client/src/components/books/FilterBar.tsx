@@ -1,13 +1,19 @@
 import type { BookFilters } from "../../types/book";
 import ReadStatusFilter from "./ReadStatusFilter";
 import RatingFilter from "./RatingFilter";
+import FinishedFilter from "./FinishedFilter";
 
 interface FilterBarProps {
   filters: BookFilters;
+  finishedYears: number[];
   onChangeFilters: (filters: BookFilters) => void;
 }
 
-function FilterBar({ filters, onChangeFilters }: FilterBarProps) {
+function FilterBar({
+  filters,
+  finishedYears,
+  onChangeFilters,
+}: FilterBarProps) {
   return (
     <section className="filter-bar" aria-label="Filters">
       <ReadStatusFilter
@@ -19,6 +25,13 @@ function FilterBar({ filters, onChangeFilters }: FilterBarProps) {
       <RatingFilter
         selectedRating={filters.rating}
         onSelectRating={(rating) => onChangeFilters({ ...filters, rating })}
+      />
+      <FinishedFilter
+        years={finishedYears}
+        selectedFinished={filters.finished}
+        onSelectFinished={(finished) =>
+          onChangeFilters({ ...filters, finished })
+        }
       />
     </section>
   );

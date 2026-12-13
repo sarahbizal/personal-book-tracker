@@ -18,4 +18,6 @@ export type NewBook = Omit<Book, "id">;
 export interface BookFilters {
   readStatus: ReadStatus | null;
   rating: number | null;
+  //"3m", "6m", "12m", or a year like "2025"
+  finished: string | null;
 }

@@ -6,7 +6,8 @@ import FilterBar from "./FilterBar";
 const meta: Meta<typeof FilterBar> = {
   component: FilterBar,
   args: {
-    filters: { readStatus: null, rating: null },
+    filters: { readStatus: null, rating: null, finished: null },
+    finishedYears: [2026, 2025],
     onChangeFilters: fn(),
   },
   //Controlled, so the story holds the filters the way BooksMainPage does
@@ -43,14 +44,25 @@ export const CombineFilters: Story = {
       canvas.getByRole("combobox", { name: "Stars" }),
       "5 stars",
     );
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Finished" }),
+      "2025",
+    );
 
     await expect(args.onChangeFilters).toHaveBeenNthCalledWith(1, {
       readStatus: "read",
       rating: null,
+      finished: null,
     });
     await expect(args.onChangeFilters).toHaveBeenNthCalledWith(2, {
       readStatus: "read",
       rating: 5,
+      finished: null,
+    });
+    await expect(args.onChangeFilters).toHaveBeenNthCalledWith(3, {
+      readStatus: "read",
+      rating: 5,
+      finished: "2025",
     });
   },
 };
