@@ -1,7 +1,8 @@
-import type { Book, NewBook } from "../types/book";
+import type { Book, BookFilters, NewBook } from "../types/book";
 import BookGrid from "../components/books/BookGrid";
 import AddBookButton from "../components/books/AddBookButton";
 import AddBookForm from "../components/books/AddBookForm";
+import FilterBar from "../components/books/FilterBar";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
 import Header from "../components/layout/Header";
@@ -20,6 +21,10 @@ function BooksMainPage() {
   const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
   //A new object on every search, so searching the same title again still refetches
   const [search, setSearch] = useState({ title: "" });
+  const [filters, setFilters] = useState<BookFilters>({
+    readStatus: null,
+    rating: null,
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   //Separate from error, which means the books failed and hides the grid
@@ -29,12 +34,14 @@ function BooksMainPage() {
   const showAddBookModal = isAdmin === true && isAddingBook;
 
   useEffect(() => {
-    //A newer search or genre (or closing the page) sets ignore, so a slower older response is dropped
+    //A newer search, genre or filter (or closing the page) sets ignore, so a slower older response is dropped
     let ignore = false;
 
     const params = new URLSearchParams();
     if (search.title) params.set("title", search.title);
     if (selectedGenre) params.set("genre", selectedGenre);
+    if (filters.readStatus) params.set("readStatus", filters.readStatus);
+    if (filters.rating) params.set("rating", String(filters.rating));
 
     const loadBooks = async () => {
       try {
@@ -57,7 +64,7 @@ function BooksMainPage() {
     return () => {
       ignore = true;
     };
-  }, [search, selectedGenre]);
+  }, [search, selectedGenre, filters]);
 
   useEffect(() => {
     let ignore = false;
@@ -87,6 +94,12 @@ function BooksMainPage() {
     setIsLoading(true);
     setError(null);
     setSelectedGenre(genre);
+  };
+
+  const handleChangeFilters = (newFilters: BookFilters) => {
+    setIsLoading(true);
+    setError(null);
+    setFilters(newFilters);
   };
 
   const handleSearch = (title: string) => {
@@ -124,7 +137,7 @@ function BooksMainPage() {
         ? prev
         : [...prev, newBook.genre].sort((a, b) => a.localeCompare(b)),
     );
-    //A new object reruns the books effect, so the new book shows if it matches the search and genre
+    //A new object reruns the books effect, so the new book shows if it matches the search, genre and filters
     setError(null);
     setSearch((prev) => ({ ...prev }));
   });
@@ -166,6 +179,7 @@ function BooksMainPage() {
           onCancel={handleCloseAddBook}
         />
       </Modal>
+      <FilterBar filters={filters} onChangeFilters={handleChangeFilters} />
       {error && <p role="alert">{error}</p>}
       {content}
     </div>
