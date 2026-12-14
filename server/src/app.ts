@@ -195,6 +195,12 @@ async function matchExistingGenre(genre: string, excludeBookId?: number) {
   return existing?.genre ?? genre;
 }
 
+function hideReviewText<T extends { bookReviewText: string | null }>(
+  rating: T,
+): T {
+  return { ...rating, bookReviewText: null };
+}
+
 function sendInvalidId(res: Response) {
   res.status(400).json({ error: "id must be a positive whole number" });
 }
@@ -213,11 +219,7 @@ api.get("/ratings", async (req: Request, res: Response) => {
   ).all();
   //The body depends on who's asking, so a shared cache must never reuse it
   res.set("Cache-Control", "private, no-store");
-  res.json(
-    req.isAdmin
-      ? ratings
-      : ratings.map((rating) => ({ ...rating, bookReviewText: null })),
-  );
+  res.json(req.isAdmin ? ratings : ratings.map(hideReviewText));
 });
 
 api.get("/books", async (req: Request, res: Response) => {
@@ -266,6 +268,34 @@ api.get("/books", async (req: Request, res: Response) => {
     );
   }
   res.json(await books.all());
+});
+
+api.get("/books/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+
+  //id breaks ties so ratings with the same date, or no date, keep a stable order
+  const book = await db.orm.public.Books.where({ id: id.data })
+    .include("ratings", (ratings) =>
+      ratings.orderBy([
+        (rating) => rating.dateFinished.desc({ nulls: "last" }),
+        (rating) => rating.id.desc(),
+      ]),
+    )
+    .first();
+  if (!book) {
+    res.status(404).json({ error: `Book ${id.data} not found` });
+    return;
+  }
+  res.set("Cache-Control", "private, no-store");
+  res.json(
+    req.isAdmin
+      ? book
+      : { ...book, ratings: book.ratings.map(hideReviewText) },
+  );
 });
 
 api.get("/genres", async (req: Request, res: Response) => {

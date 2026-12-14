@@ -173,4 +173,21 @@ describe("review text", () => {
     const rating = await getRating(admin);
     expect(rating.bookReviewText).toBe(REVIEW);
   });
+
+  it("is hidden from viewers on a single book", async () => {
+    const res = await request(app).get(`/api/v1/books/${bookId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.ratings[0].rating).toBe(4);
+    expect(res.body.ratings[0].bookReviewText).toBeNull();
+  });
+
+  it("is never stored by a shared cache on a single book", async () => {
+    const res = await request(app).get(`/api/v1/books/${bookId}`);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("is visible to the admin on a single book", async () => {
+    const res = await admin.get(`/api/v1/books/${bookId}`);
+    expect(res.body.ratings[0].bookReviewText).toBe(REVIEW);
+  });
 });

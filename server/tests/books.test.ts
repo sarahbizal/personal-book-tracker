@@ -510,6 +510,83 @@ describe("GET /books finished filter", () => {
   });
 });
 
+describe("GET /books/:id", () => {
+  let bookId: number | undefined;
+  let unratedBookId: number | undefined;
+  //Rating ids by label, in the order they're added
+  const ratingIds: Record<string, number> = {};
+
+  beforeAll(async () => {
+    const created = await admin.post("/api/v1/books").send({
+      title: "Detail Book",
+      author: "Detail Author",
+      genre: "Zdetail Genre",
+      readStatus: "read",
+    });
+    expect(created.status).toBe(201);
+    bookId = created.body.id;
+    //Added out of order, so the response order can't just be insert order
+    const ratings = {
+      march: "2024-03-01",
+      undated: null,
+      june: "2025-06-15",
+      marchReread: "2024-03-01",
+    };
+    for (const [label, dateFinished] of Object.entries(ratings)) {
+      const rated = await admin
+        .post("/api/v1/ratings")
+        .send({ bookId, rating: 4, dateFinished });
+      expect(rated.status).toBe(201);
+      ratingIds[label] = rated.body.id;
+    }
+
+    const unrated = await admin.post("/api/v1/books").send({
+      title: "Detail Unrated Book",
+      author: "Detail Author",
+      genre: "Zdetail Genre",
+    });
+    expect(unrated.status).toBe(201);
+    unratedBookId = unrated.body.id;
+  });
+
+  afterAll(async () => {
+    for (const id of [bookId, unratedBookId]) {
+      if (id) {
+        await admin.delete(`/api/v1/books/${id}`);
+      }
+    }
+  });
+
+  it("returns the book with its ratings, newest finish first and undated last", async () => {
+    const response = await admin.get(`/api/v1/books/${bookId}`);
+    expect(response.status).toBe(200);
+    expect(response.body.id).toBe(bookId);
+    expect(response.body.title).toBe("Detail Book");
+    expect(response.body.ratings.map((rating: any) => rating.id)).toEqual([
+      ratingIds.june,
+      ratingIds.marchReread,
+      ratingIds.march,
+      ratingIds.undated,
+    ]);
+  });
+
+  it("returns an empty ratings list for a book with no ratings", async () => {
+    const response = await admin.get(`/api/v1/books/${unratedBookId}`);
+    expect(response.status).toBe(200);
+    expect(response.body.ratings).toEqual([]);
+  });
+
+  it("returns 400 for an id that isn't a number", async () => {
+    const response = await admin.get("/api/v1/books/abc");
+    expect(response.status).toBe(400);
+  });
+
+  it("returns 404 for a book that doesn't exist", async () => {
+    const response = await admin.get("/api/v1/books/2147483647");
+    expect(response.status).toBe(404);
+  });
+});
+
 describe("POST /books with a rating", () => {
   const book = { author: "Nested Author", genre: "Znested Genre" };
   const createdIds: number[] = [];
