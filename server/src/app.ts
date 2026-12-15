@@ -15,6 +15,7 @@ import { z } from "zod";
 import { and } from "@prisma/orm-postgres/orm-client";
 import { createAuth, requireAdmin } from "./auth.js";
 import { isValidPasswordHash } from "./password.js";
+import { rateLimitKey } from "./clientIp.js";
 
 const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 if (!adminPasswordHash || !isValidPasswordHash(adminPasswordHash)) {
@@ -67,6 +68,7 @@ api.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 300,
+    keyGenerator: rateLimitKey,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Too many requests. Try again later" },
@@ -220,7 +222,7 @@ function sendInvalidId(res: Response) {
   res.status(400).json({ error: "id must be a positive whole number" });
 }
 
-app.get("/health", (req: Request, res: Response) => {
+app.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "ok" });
 });
 
@@ -313,7 +315,7 @@ api.get("/books/:id", async (req: Request, res: Response) => {
   );
 });
 
-api.get("/genres", async (req: Request, res: Response) => {
+api.get("/genres", async (_req: Request, res: Response) => {
   const rows = await db.orm.public.Books.select("genre")
     .distinct("genre")
     .orderBy((book) => book.genre.asc())
