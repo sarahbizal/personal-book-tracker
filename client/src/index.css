@@ -15,6 +15,8 @@
 
   --font-script: "Pinyon Script", cursive;
   --font-body: "Alegreya Variable", Georgia, serif;
+
+  --background-image-braid: url("./assets/braid.svg");
 }
 
 @layer base {
