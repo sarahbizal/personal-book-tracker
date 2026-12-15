@@ -17,7 +17,7 @@ function ReadStatusFilter({
   };
 
   return (
-    <label className="text-muted flex flex-col gap-1 text-base">
+    <label className="field-label">
       Read status
       <select value={selectedStatus ?? ""} onChange={handleChange}>
         <option value="">Any</option>

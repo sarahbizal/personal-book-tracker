@@ -12,7 +12,7 @@ function RatingFilter({ selectedRating, onSelectRating }: RatingFilterProps) {
   };
 
   return (
-    <label className="text-muted flex flex-col gap-1 text-base">
+    <label className="field-label">
       Stars
       <select value={selectedRating ?? ""} onChange={handleChange}>
         <option value="">Any</option>

@@ -13,6 +13,6 @@ createRoot(document.getElementById("root")!).render(
         <App />
       </AuthProvider>
     </BrowserRouter>
-    <Toaster position="top-center" />
+    <Toaster position="top-center" theme="dark" />
   </StrictMode>,
 );

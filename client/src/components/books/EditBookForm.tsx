@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toBookBody } from "../../bookForm";
 import type { Book, BookChanges, BookFormValues } from "../../types/book";
 import Button from "../layout/Button";
+import ErrorMessage from "../layout/ErrorMessage";
 import BookFields from "./BookFields";
 
 interface EditBookFormProps {
@@ -36,13 +37,15 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-7">
       <BookFields values={values} genres={genres} onChange={setValues} />
-      {error && <p role="alert">{error}</p>}
-      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
-        {isSubmitting ? "Saving..." : "Save changes"}
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" isDisabled={isSubmitting}>
+          {isSubmitting ? "Saving..." : "Save changes"}
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
     </form>
   );
 }

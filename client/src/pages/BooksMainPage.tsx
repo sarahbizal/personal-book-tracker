@@ -5,6 +5,7 @@ import AddBookForm from "../components/books/AddBookForm";
 import FilterBar from "../components/books/FilterBar";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
+import ErrorMessage from "../components/layout/ErrorMessage";
 import Header from "../components/layout/Header";
 import SideBar from "../components/layout/SideBar";
 import { fetchJson } from "../api";
@@ -200,7 +201,7 @@ function BooksMainPage() {
         />
         {/* min-w-0 lets this shrink next to the sidebar instead of running off the page */}
         <main className="flex min-w-0 flex-1 flex-col gap-9">
-          {logoutError && <p role="alert">{logoutError}</p>}
+          {logoutError && <ErrorMessage>{logoutError}</ErrorMessage>}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <FilterBar
               filters={filters}
@@ -209,7 +210,7 @@ function BooksMainPage() {
             />
             <AddBookButton onClick={handleOpenAddBook} />
           </div>
-          {error && <p role="alert">{error}</p>}
+          {error && <ErrorMessage>{error}</ErrorMessage>}
           {content}
         </main>
       </div>

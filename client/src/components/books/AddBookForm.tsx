@@ -7,6 +7,7 @@ import type {
   RatingFormValues,
 } from "../../types/book";
 import Button from "../layout/Button";
+import ErrorMessage from "../layout/ErrorMessage";
 import BookFields from "./BookFields";
 import RatingFields from "./RatingFields";
 
@@ -53,17 +54,19 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-7">
       <BookFields values={book} genres={genres} onChange={setBook} />
       {book.readStatus === "read" && (
         <RatingFields values={rating} onChange={setRating} />
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {/* Disabled while saving so a double click can't add the book twice */}
-      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
-        {isSubmitting ? "Adding..." : "Add book"}
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" isDisabled={isSubmitting}>
+          {isSubmitting ? "Adding..." : "Add book"}
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
     </form>
   );
 }

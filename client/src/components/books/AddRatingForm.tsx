@@ -3,6 +3,7 @@ import { toNewRating } from "../../bookForm";
 import { todayLocal } from "../../dates";
 import type { NewRating, RatingFormValues } from "../../types/book";
 import Button from "../layout/Button";
+import ErrorMessage from "../layout/ErrorMessage";
 import RatingFields from "./RatingFields";
 
 interface AddRatingFormProps {
@@ -40,14 +41,16 @@ function AddRatingForm({ onSubmit, onCancel }: AddRatingFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-7">
       <RatingFields values={values} onChange={setValues} />
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {/* Disabled while saving so a double click can't add the rating twice */}
-      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
-        {isSubmitting ? "Saving..." : "Save rating"}
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" isDisabled={isSubmitting}>
+          {isSubmitting ? "Saving..." : "Save rating"}
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
     </form>
   );
 }
