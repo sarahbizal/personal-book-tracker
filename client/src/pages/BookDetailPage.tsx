@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError, fetchJson } from "../api";
+import { useAuth } from "../components/auth/AuthContext";
+import { useAdminAction } from "../components/auth/useAdminAction";
 import BookDetail from "../components/books/BookDetail";
-import type { BookWithRatings } from "../types/book";
+import EditBookForm from "../components/books/EditBookForm";
+import Modal from "../components/layout/Modal";
+import type { Book, BookChanges, BookWithRatings } from "../types/book";
 
 interface BookLoaderProps {
   id: string;
 }
 
 function BookLoader({ id }: BookLoaderProps) {
+  const { isAdmin } = useAuth();
+  const adminAction = useAdminAction();
   const [book, setBook] = useState<BookWithRatings | null>(null);
+  const [genres, setGenres] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  //Goes up after a save, which reruns the effects that load the book and genres
+  const [saveCount, setSaveCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -22,12 +33,14 @@ function BookLoader({ id }: BookLoaderProps) {
         );
         if (!ignore) {
           setBook(data);
+          setError(null);
         }
       } catch (err) {
         if (ignore) return;
         //400 is an id that can't exist, like /books/abc
         const isNotFound =
           err instanceof ApiError && (err.status === 400 || err.status === 404);
+        if (isNotFound) setBook(null);
         setError(isNotFound ? "Book not found" : (err as Error).message);
       }
     };
@@ -36,11 +49,97 @@ function BookLoader({ id }: BookLoaderProps) {
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, saveCount]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!book) return <p role="status">Loading book...</p>;
-  return <BookDetail book={book} />;
+  useEffect(() => {
+    //Only the edit form uses the genres
+    if (!isAdmin) return;
+    let ignore = false;
+
+    const loadGenres = async () => {
+      try {
+        const data = await fetchJson<string[]>("/genres");
+        if (!ignore) {
+          setGenres(data);
+        }
+      } catch {
+        //They're only suggestions, so the form still works without them
+      }
+    };
+    loadGenres();
+
+    return () => {
+      ignore = true;
+    };
+  }, [isAdmin, saveCount]);
+
+  const handleOpenEdit = () => {
+    setIsEditing(true);
+  };
+
+  const handleCloseEdit = () => {
+    setIsEditing(false);
+  };
+
+  const handleSave = adminAction(async (changes: BookChanges) => {
+    setIsSaving(true);
+    try {
+      const saved = await fetchJson<Book>(`/books/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: changes,
+      });
+      //Reopening the form before the reload finishes would otherwise start from the old values and save them back.
+      //The response has no ratings, so the old ones stay until then
+      setBook((prev) => prev && { ...prev, ...saved });
+      setIsEditing(false);
+      setSaveCount((prev) => prev + 1);
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
+  if (!book) {
+    return error ? (
+      <p role="alert">{error}</p>
+    ) : (
+      <p role="status">Loading book...</p>
+    );
+  }
+  return (
+    <>
+      {isAdmin && (
+        //Disabled while saving, so an earlier save can't close a newly opened form
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          disabled={isSaving}
+          onClick={handleOpenEdit}
+        >
+          Edit book
+        </button>
+      )}
+      {/* With a book already showing, only the reload after a save can fail */}
+      {error && (
+        <p role="alert">
+          Saved, but couldn't reload the book. Refresh to see the latest.
+        </p>
+      )}
+      <BookDetail book={book} />
+      {/* Checking isAdmin closes the modal if a 401 logs me out */}
+      <Modal
+        isOpen={isAdmin === true && isEditing}
+        title="Edit book"
+        onClose={handleCloseEdit}
+      >
+        <EditBookForm
+          book={book}
+          genres={genres}
+          onSubmit={handleSave}
+          onCancel={handleCloseEdit}
+        />
+      </Modal>
+    </>
+  );
 }
 
 function BookDetailPage() {

@@ -35,6 +35,9 @@ export interface NewRating {
 //What POST /books takes. The server assigns the id
 export type NewBook = Omit<Book, "id"> & { rating?: NewRating };
 
+//What PATCH /books/:id takes. A rating here is always saved as a new one
+export type BookChanges = Partial<NewBook>;
+
 //What the form inputs hold. Inputs work with strings, so "" means not filled in
 export interface BookFormValues {
   title: string;
