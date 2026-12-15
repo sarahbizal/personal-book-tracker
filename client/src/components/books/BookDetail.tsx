@@ -1,45 +1,75 @@
+import feather from "../../assets/feather.svg";
 import type { BookWithRatings, Rating } from "../../types/book";
+import Button from "../layout/Button";
 import ClothCover from "./ClothCover";
 import RatingItem from "./RatingItem";
 
 interface BookDetailProps {
   book: BookWithRatings;
-  //Left out for viewers, who can't edit
+  //Both are left out for viewers, who can't edit
+  onEditBook?: () => void;
   onEditRating?: (rating: Rating) => void;
   isEditDisabled?: boolean;
 }
 
 function BookDetail({
   book,
+  onEditBook,
   onEditRating,
   isEditDisabled = false,
 }: BookDetailProps) {
+  //The firebird leaves a feather on my favorites. One 5 star read is enough, even if a reread got less
+  const hasFeather = book.ratings.some((rating) => rating.rating === 5);
+
   return (
-    <article>
-      <div className="w-60 max-w-full">
+    <article className="flex flex-col gap-x-16 gap-y-10 md:flex-row">
+      <div className="w-60 max-w-full shrink-0 md:w-72">
         <ClothCover id={book.id} title={book.title} author={book.author} />
       </div>
-      <h1>{book.title}</h1>
-      <p>{book.author}</p>
-      <p>{book.genre}</p>
-      <p>{book.readStatus}</p>
-      <h2>Ratings</h2>
-      {book.ratings.length === 0 ? (
-        <p>No ratings yet</p>
-      ) : (
-        <ul>
-          {book.ratings.map((rating) => (
-            <RatingItem
-              key={rating.id}
-              rating={rating.rating}
-              dateFinished={rating.dateFinished}
-              bookReviewText={rating.bookReviewText}
-              onEdit={onEditRating && (() => onEditRating(rating))}
-              isEditDisabled={isEditDisabled}
-            />
-          ))}
-        </ul>
-      )}
+      {/* min-w-0 lets this shrink next to the cover instead of running off the page */}
+      <div className="flex min-w-0 flex-1 flex-col gap-10">
+        <div className="flex flex-col items-start gap-3">
+          <h1 className="max-w-full wrap-break-word">{book.title}</h1>
+          <p className="max-w-full text-xl wrap-break-word">{book.author}</p>
+          <p className="text-muted max-w-full wrap-break-word">
+            {book.genre} · {book.readStatus}
+          </p>
+          {onEditBook && (
+            <Button
+              variant="primary"
+              opensDialog
+              isDisabled={isEditDisabled}
+              onClick={onEditBook}
+            >
+              Edit book
+            </Button>
+          )}
+        </div>
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-x-14">
+            <h2>Ratings</h2>
+            {hasFeather && (
+              <img src={feather} alt="" className="translate-y-2" />
+            )}
+          </div>
+          {book.ratings.length === 0 ? (
+            <p>No ratings yet</p>
+          ) : (
+            <ul>
+              {book.ratings.map((rating) => (
+                <RatingItem
+                  key={rating.id}
+                  rating={rating.rating}
+                  dateFinished={rating.dateFinished}
+                  bookReviewText={rating.bookReviewText}
+                  onEdit={onEditRating && (() => onEditRating(rating))}
+                  isEditDisabled={isEditDisabled}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </article>
   );
 }

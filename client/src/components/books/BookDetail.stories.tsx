@@ -45,6 +45,35 @@ export const WithRatings: Story = {
   },
 };
 
+export const FiveStarsGetsFeather: Story = {
+  args: {
+    book: {
+      ...book,
+      ratings: [
+        { id: 2, rating: 4, dateFinished: "2025-06-15", bookReviewText: null },
+        { id: 1, rating: 5, dateFinished: "2020-06-15", bookReviewText: null },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("img")).toBeVisible();
+  },
+};
+
+export const FourStarsHasNoFeather: Story = {
+  args: {
+    book: {
+      ...book,
+      ratings: [
+        { id: 1, rating: 4, dateFinished: "2025-06-15", bookReviewText: null },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("img")).toBeNull();
+  },
+};
+
 export const NoRatings: Story = {
   args: {
     book: { ...book, ratings: [] },
