@@ -7,6 +7,7 @@ model Books {
   author        String
   genre         String
   readStatus    String    @default("want to read") @map("read_status")
+  emblem        String?
   ratings       Ratings[]
 
   @@check(expression: "(read_status = ANY (ARRAY['want to read'::text, 'reading'::text, 'read'::text]))", map: "books_read_status_check")

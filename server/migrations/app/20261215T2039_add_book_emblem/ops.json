@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.books.emblem",
+    "label": "Add column \"emblem\" to \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "emblem",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"emblem\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "emblem"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"emblem\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD COLUMN \"emblem\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"emblem\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "emblem"
+        ]
+      }
+    ]
+  }
+]

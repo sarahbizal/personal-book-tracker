@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'647dce4f3b3d7d8212e98dc0f903a8dcaa48976d0d3a8730afe831848d4c87ea'>;
+  StorageHashBase<'1437ccb2914da3c1ecaf4ff6ecb2b1d0406d58daa2af1b5dd6543230e2be3ab2'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -235,6 +235,7 @@ export type FieldOutputTypes = {
   readonly public: {
     readonly Books: {
       readonly author: CodecTypes['pg/text@1']['output'];
+      readonly emblem: CodecTypes['pg/text@1']['output'] | null;
       readonly genre: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly readStatus: CodecTypes['pg/text@1']['output'];
@@ -259,6 +260,7 @@ export type FieldInputTypes = {
   readonly public: {
     readonly Books: {
       readonly author: CodecTypes['pg/text@1']['input'];
+      readonly emblem: CodecTypes['pg/text@1']['input'] | null;
       readonly genre: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly readStatus: CodecTypes['pg/text@1']['input'];
@@ -283,6 +285,7 @@ export type StorageColumnTypes = {
   readonly public: {
     readonly books: {
       readonly author: CodecTypes['pg/text@1']['output'];
+      readonly emblem: CodecTypes['pg/text@1']['output'] | null;
       readonly genre: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly read_status: CodecTypes['pg/text@1']['output'];
@@ -307,6 +310,7 @@ export type StorageColumnInputTypes = {
   readonly public: {
     readonly books: {
       readonly author: CodecTypes['pg/text@1']['input'];
+      readonly emblem: CodecTypes['pg/text@1']['input'] | null;
       readonly genre: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly read_status: CodecTypes['pg/text@1']['input'];
@@ -331,6 +335,7 @@ export type StorageColumnInputTypes = {
 export namespace Models {
   export type public_Books = {
     author: CodecTypes['pg/text@1']['output'];
+    emblem: CodecTypes['pg/text@1']['output'] | null;
     genre: CodecTypes['pg/text@1']['output'];
     id: CodecTypes['pg/int4@1']['output'];
     readStatus: CodecTypes['pg/text@1']['output'];
@@ -388,6 +393,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly emblem: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly genre: {
@@ -546,6 +557,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly emblem: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly genre: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -581,6 +596,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly author: { readonly column: 'author' };
+                readonly emblem: { readonly column: 'emblem' };
                 readonly genre: { readonly column: 'genre' };
                 readonly id: { readonly column: 'id' };
                 readonly readStatus: { readonly column: 'read_status' };
