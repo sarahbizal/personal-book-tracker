@@ -21,6 +21,12 @@ function RatingItem({
   //Viewers get null review text, so a review-only rating would be an empty bullet
   const isEmpty = rating === null && !dateFinished && !bookReviewText;
 
+  //The date or stars tell the edit buttons apart when a book has more than one rating
+  const undatedLabel =
+    rating === null
+      ? "with no stars or finish date"
+      : `with ${rating} out of 5 stars and no finish date`;
+
   return (
     <li className="border-line flex flex-wrap items-start justify-between gap-x-6 gap-y-4 border-t py-6">
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
@@ -46,12 +52,7 @@ function RatingItem({
       {onEdit && (
         <Button
           opensDialog
-          //The date tells the buttons apart when a book has more than one rating
-          ariaLabel={
-            dateFinished
-              ? `Edit rating finished ${formatDate(dateFinished)}`
-              : undefined
-          }
+          ariaLabel={`Edit rating ${dateFinished ? `finished ${formatDate(dateFinished)}` : undatedLabel}`}
           isDisabled={isEditDisabled}
           onClick={onEdit}
         >

@@ -235,7 +235,7 @@ export const EditOneRating: Story = {
   args: { ratings: twoRatings, reloadAfterSave: "never finishes" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Edit rating" }),
+      await canvas.findByRole("button", { name: /no finish date$/ }),
     );
     const dialog = within(canvas.getByRole("dialog", { name: "Edit rating" }));
     await expect(dialog.getByLabelText("Stars")).toHaveValue("3");
@@ -257,7 +257,7 @@ export const ChangedDateReordersRatings: Story = {
   args: { ratings: twoRatings },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Edit rating" }),
+      await canvas.findByRole("button", { name: /no finish date$/ }),
     );
     const dialog = within(canvas.getByRole("dialog", { name: "Edit rating" }));
     await userEvent.type(

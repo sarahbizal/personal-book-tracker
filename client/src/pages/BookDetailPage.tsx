@@ -7,6 +7,7 @@ import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
+import ErrorMessage from "../components/layout/ErrorMessage";
 import Modal from "../components/layout/Modal";
 import type {
   Book,
@@ -155,7 +156,7 @@ function BookLoader({ id }: BookLoaderProps) {
 
   if (!book) {
     return error ? (
-      <p role="alert">{error}</p>
+      <ErrorMessage>{error}</ErrorMessage>
     ) : (
       <p role="status">Loading book...</p>
     );
@@ -164,9 +165,9 @@ function BookLoader({ id }: BookLoaderProps) {
     <>
       {/* With a book already showing, only the reload after a save can fail */}
       {error && (
-        <p role="alert">
+        <ErrorMessage>
           Saved, but couldn't reload the book. Refresh to see the latest.
-        </p>
+        </ErrorMessage>
       )}
       {/* Editing is disabled while saving, so an earlier save can't close a newly opened form */}
       <BookDetail

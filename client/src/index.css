@@ -23,6 +23,8 @@
   html {
     /* Makes the browser's own parts dark too, like scrollbars, dropdown lists and the date picker */
     color-scheme: dark;
+    /* Saves room for the scroll bar so the page doesn't shift when a modal hides it */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -46,6 +48,11 @@
     @apply bg-panel text-ink;
   }
 
+  /* Keeps the page from scrolling behind an open modal */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   /* Tailwind's reset removes borders, which leaves fields with no visible edge */
   input,
   select,
@@ -53,7 +60,17 @@
     @apply bg-panel border-muted text-ink min-h-11 placeholder:text-muted rounded-sm border px-3 py-2;
   }
 
+  /* A modal is panel colored, so its fields need a different background to stand out */
+  dialog :is(input, select, textarea) {
+    @apply bg-page;
+  }
+
   :focus-visible {
     @apply outline-gold outline-2 outline-offset-2;
   }
+}
+
+/* Goes on the label around a field. The text sits above it, and the field fills the width */
+@utility field-label {
+  @apply text-muted flex min-w-0 flex-col gap-1 text-base;
 }

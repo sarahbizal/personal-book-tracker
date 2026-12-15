@@ -24,8 +24,15 @@ function Modal({ isOpen, title, onClose, children }: ModalProps) {
 
   return (
     //onClose also fires after Esc, so the parent's state stays in sync
-    <dialog ref={dialogRef} aria-labelledby={titleId} onClose={onClose}>
-      <h2 id={titleId}>{title}</h2>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      className="border-gold m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl scroll-py-2 overflow-y-auto rounded-sm border p-6 backdrop:bg-black/70 md:p-8"
+    >
+      <h2 id={titleId} className="mb-5">
+        {title}
+      </h2>
       {/* Only rendered while open, so a form inside starts empty each time */}
       {isOpen && children}
     </dialog>

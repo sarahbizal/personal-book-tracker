@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toRatingValues } from "../../bookForm";
 import type { Rating, RatingChanges, RatingFormValues } from "../../types/book";
 import Button from "../layout/Button";
+import ErrorMessage from "../layout/ErrorMessage";
 import RatingFields from "./RatingFields";
 
 interface EditRatingFormProps {
@@ -57,13 +58,15 @@ function EditRatingForm({ rating, onSubmit, onCancel }: EditRatingFormProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-7">
       <RatingFields values={values} onChange={setValues} />
-      {error && <p role="alert">{error}</p>}
-      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
-        {isSubmitting ? "Saving..." : "Save changes"}
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" isDisabled={isSubmitting}>
+          {isSubmitting ? "Saving..." : "Save changes"}
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
     </form>
   );
 }
