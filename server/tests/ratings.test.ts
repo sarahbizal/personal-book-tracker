@@ -179,6 +179,22 @@ describe("rating failure cases", () => {
     expect(response.body.details.fieldErrors.rating).toBeDefined();
   });
 
+  it.each([
+    ["no rating fields", {}],
+    [
+      "only null rating fields",
+      { rating: null, dateFinished: null, bookReviewText: null },
+    ],
+  ])("returns 400 when sent %s", async (_case, fields) => {
+    const response = await admin
+      .post("/api/v1/ratings")
+      .send({ bookId: existingBookId, ...fields });
+    expect(response.status).toBe(400);
+    expect(response.body.details.formErrors).toContain(
+      "At least one rating field is required",
+    );
+  });
+
   it("returns 400 when the book does not exist", async () => {
     const response = await admin
       .post("/api/v1/ratings")

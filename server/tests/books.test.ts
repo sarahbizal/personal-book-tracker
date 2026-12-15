@@ -1,4 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  beforeEach,
+  afterAll,
+  afterEach,
+  vi,
+} from "vitest";
 import { Temporal } from "temporal-polyfill";
 import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
 import { db } from "../prisma/db.js";
@@ -666,6 +675,11 @@ describe("POST /books with a rating", () => {
   it.each([
     ["stars out of range", { rating: 6 }, "Too big: expected number to be <=5"],
     ["an empty rating", {}, "At least one field is required"],
+    [
+      "an all-null rating",
+      { rating: null, dateFinished: null, bookReviewText: null },
+      "At least one field is required",
+    ],
     ["year 0000", { dateFinished: "0000-01-01" }, "Year must be 0001 or later"],
     [
       "a date that isn't real",
@@ -800,6 +814,125 @@ describe("PATCH /books/:id", () => {
     expect(modifiedBook.body.genre).toBe(updateData.genre);
     expect(modifiedBook.body.readStatus).toBe(updateData.readStatus);
     expect(modifiedBook.body.coverImageUrl).toBe(updateData.coverImageUrl);
+  });
+});
+
+describe("PATCH /books/:id with a rating", () => {
+  const original = {
+    title: "Patch Rating Book",
+    author: "Patch Rating Author",
+    genre: "Zpatch Rating Genre",
+    readStatus: "reading",
+  };
+  const missingBookId = 999999;
+  let bookId: number | undefined;
+
+  const savedBook = async () =>
+    (await admin.get(`/api/v1/books/${bookId}`)).body;
+
+  beforeEach(async () => {
+    const created = await admin.post("/api/v1/books").send(original);
+    expect(created.status).toBe(201);
+    bookId = created.body.id;
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    if (bookId) await admin.delete(`/api/v1/books/${bookId}`);
+    bookId = undefined;
+  });
+
+  it("saves the book changes and a new rating", async () => {
+    const rating = {
+      rating: 5,
+      dateFinished: "2026-11-30",
+      bookReviewText: "Patched review",
+    };
+    const response = await admin
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ readStatus: "read", rating });
+    expect(response.status).toBe(200);
+    expect(response.body.readStatus).toBe("read");
+    //The response is still just the book
+    expect(response.body.rating).toBeUndefined();
+
+    const saved = await savedBook();
+    expect(saved).toMatchObject({ ...original, readStatus: "read" });
+    expect(saved.ratings).toEqual([expect.objectContaining(rating)]);
+  });
+
+  it("adds a rating without changing the book", async () => {
+    const response = await admin
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ rating: { rating: 3 } });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject(original);
+
+    const saved = await savedBook();
+    expect(saved).toMatchObject(original);
+    expect(saved.ratings).toHaveLength(1);
+  });
+
+  it("keeps the old rating when a reread is added", async () => {
+    for (const stars of [2, 5]) {
+      const response = await admin
+        .patch(`/api/v1/books/${bookId}`)
+        .send({ rating: { rating: stars } });
+      expect(response.status).toBe(200);
+    }
+    const saved = await savedBook();
+    expect(saved.ratings.map((rating: any) => rating.rating)).toEqual([5, 2]);
+  });
+
+  it("adds no rating when none is sent", async () => {
+    const response = await admin
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ title: "Patch Rating Retitled" });
+    expect(response.status).toBe(200);
+    expect((await savedBook()).ratings).toEqual([]);
+  });
+
+  it.each([
+    ["a rating only", {}],
+    ["book fields and a rating", { readStatus: "read" }],
+  ])("returns 404 for a missing book sent %s", async (_case, fields) => {
+    const response = await admin
+      .patch(`/api/v1/books/${missingBookId}`)
+      .send({ ...fields, rating: { rating: 4 } });
+    expect(response.status).toBe(404);
+  });
+
+  it.each([
+    ["an all-null", { rating: null, dateFinished: null, bookReviewText: null }],
+    ["a blank review", { bookReviewText: "   " }],
+  ])("rejects %s rating and leaves the book alone", async (_case, rating) => {
+    const response = await admin
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ readStatus: "read", rating });
+    expect(response.status).toBe(400);
+    expect(response.body.details.fieldErrors.rating).toContain(
+      "At least one field is required",
+    );
+    expect(await savedBook()).toMatchObject({ ...original, ratings: [] });
+  });
+
+  //Runs the real transaction, then throws after both writes, so Postgres has to undo them
+  it("rolls back the book changes and rating when the transaction fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const realTransaction = db.transaction.bind(db);
+    vi.spyOn(db, "transaction").mockImplementationOnce((fn) =>
+      realTransaction(async (tx) => {
+        await fn(tx);
+        throw new Error("Forced failure after both writes");
+      }),
+    );
+
+    const response = await admin
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ readStatus: "read", rating: { rating: 4 } });
+    expect(response.status).toBe(500);
+    expect(db.transaction).toHaveBeenCalledTimes(1);
+    expect(await savedBook()).toMatchObject({ ...original, ratings: [] });
   });
 });
 
