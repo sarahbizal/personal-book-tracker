@@ -89,6 +89,25 @@ const idParam = z.coerce.number().pipe(dbId);
 const requiredText = z.string().trim().min(1);
 const readStatus = z.enum(["want to read", "reading", "read"]);
 
+//The drawings are in the client's clothCovers.ts, and the names have to match.
+//null means the client picks one
+const emblem = z
+  .enum([
+    "leaf",
+    "flame",
+    "moon",
+    "tower",
+    "sun",
+    "slipper",
+    "coil",
+    "skull",
+    "sword",
+    "rose",
+    "spaceship",
+    "teacup",
+  ])
+  .nullable();
+
 //Postgres has no year 0, so "0000-01-01" would otherwise be a 500
 const dateFinished = z.iso
   .date()
@@ -121,6 +140,7 @@ const bookCreateSchema = z.object({
   author: requiredText,
   genre: requiredText,
   readStatus: readStatus.exactOptional(),
+  emblem: emblem.exactOptional(),
   rating: newRatingFields.exactOptional(),
 });
 
@@ -130,6 +150,7 @@ const bookUpdateSchema = z
     author: requiredText.exactOptional(),
     genre: requiredText.exactOptional(),
     readStatus: readStatus.exactOptional(),
+    emblem: emblem.exactOptional(),
     //Always adds a new rating. PATCH /ratings/:id edits an existing one
     rating: newRatingFields.exactOptional(),
   })

@@ -809,6 +809,76 @@ describe("PATCH /books/:id", () => {
   });
 });
 
+describe("book emblems", () => {
+  const book = {
+    title: "Emblem Book",
+    author: "Emblem Author",
+    genre: "Zemblem Genre",
+  };
+  const createdIds: number[] = [];
+
+  const createBook = async (fields: object) => {
+    const response = await admin
+      .post("/api/v1/books")
+      .send({ ...book, ...fields });
+    expect(response.status).toBe(201);
+    createdIds.push(response.body.id);
+    return response.body;
+  };
+  const savedBook = async (id: number) =>
+    (await admin.get(`/api/v1/books/${id}`)).body;
+
+  afterEach(async () => {
+    for (const id of createdIds.splice(0)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("saves the chosen emblem and sends it in the list", async () => {
+    const { id } = await createBook({ emblem: "skull" });
+    const list = await admin.get("/api/v1/books").query({ title: book.title });
+    expect(list.body).toEqual([
+      expect.objectContaining({ id, emblem: "skull" }),
+    ]);
+  });
+
+  it("leaves it empty when none is chosen", async () => {
+    const { id } = await createBook({});
+    expect((await savedBook(id)).emblem).toBeNull();
+  });
+
+  it("changes it, keeps it through other edits, and clears it", async () => {
+    const { id } = await createBook({ emblem: "slipper" });
+    const url = `/api/v1/books/${id}`;
+
+    expect((await admin.patch(url).send({ emblem: "sword" })).status).toBe(200);
+    expect((await admin.patch(url).send({ readStatus: "read" })).status).toBe(
+      200,
+    );
+    expect((await savedBook(id)).emblem).toBe("sword");
+
+    expect((await admin.patch(url).send({ emblem: null })).status).toBe(200);
+    expect((await savedBook(id)).emblem).toBeNull();
+  });
+
+  it("rejects an emblem that doesn't exist", async () => {
+    const created = await admin
+      .post("/api/v1/books")
+      .send({ ...book, emblem: "dragon" });
+    //If this ever gets saved by mistake, it still needs to be cleaned up
+    if (created.body.id) createdIds.push(created.body.id);
+    expect(created.status).toBe(400);
+    expect(created.body.details.fieldErrors.emblem).toBeDefined();
+
+    const { id } = await createBook({ emblem: "rose" });
+    const edited = await admin
+      .patch(`/api/v1/books/${id}`)
+      .send({ emblem: "dragon" });
+    expect(edited.status).toBe(400);
+    expect((await savedBook(id)).emblem).toBe("rose");
+  });
+});
+
 describe("PATCH /books/:id with a rating", () => {
   const original = {
     title: "Patch Rating Book",
