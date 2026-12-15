@@ -23,6 +23,7 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
     author: "",
     genre: "",
     readStatus: "want to read",
+    emblem: null,
   });
   const [rating, setRating] = useState<RatingFormValues>(() => ({
     stars: "",

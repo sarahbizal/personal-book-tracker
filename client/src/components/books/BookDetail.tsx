@@ -26,7 +26,12 @@ function BookDetail({
   return (
     <article className="flex flex-col gap-x-16 gap-y-10 md:flex-row">
       <div className="w-60 max-w-full shrink-0 md:w-72">
-        <ClothCover id={book.id} title={book.title} author={book.author} />
+        <ClothCover
+          id={book.id}
+          title={book.title}
+          author={book.author}
+          emblem={book.emblem}
+        />
       </div>
       {/* min-w-0 lets this shrink next to the cover instead of running off the page */}
       <div className="flex min-w-0 flex-1 flex-col gap-10">

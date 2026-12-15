@@ -8,6 +8,7 @@ const book = {
   author: "Author",
   genre: "Fantasy",
   readStatus: "read" as const,
+  emblem: null,
 };
 
 const meta: Meta<typeof BookDetail> = {
