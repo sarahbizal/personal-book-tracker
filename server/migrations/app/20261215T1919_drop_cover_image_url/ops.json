@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dropColumn.books.cover_image_url",
+    "label": "Drop column \"cover_image_url\" from \"books\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "cover_image_url",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"cover_image_url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "cover_image_url"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"cover_image_url\"",
+        "sql": "ALTER TABLE \"public\".\"books\" DROP COLUMN \"cover_image_url\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"cover_image_url\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "cover_image_url"
+        ]
+      }
+    ]
+  }
+]

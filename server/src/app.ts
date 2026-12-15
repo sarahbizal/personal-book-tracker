@@ -85,7 +85,6 @@ await db.connect({ url: process.env.DATABASE_URL! });
 //Postgres INTEGER columns top out at 2147483647
 const dbId = z.number().int().positive().max(2_147_483_647);
 const idParam = z.coerce.number().pipe(dbId);
-const httpUrl = z.url({ protocol: /^https?$/ });
 
 const requiredText = z.string().trim().min(1);
 const readStatus = z.enum(["want to read", "reading", "read"]);
@@ -122,7 +121,6 @@ const bookCreateSchema = z.object({
   author: requiredText,
   genre: requiredText,
   readStatus: readStatus.exactOptional(),
-  coverImageUrl: httpUrl.nullable().exactOptional(),
   rating: newRatingFields.exactOptional(),
 });
 
@@ -132,7 +130,6 @@ const bookUpdateSchema = z
     author: requiredText.exactOptional(),
     genre: requiredText.exactOptional(),
     readStatus: readStatus.exactOptional(),
-    coverImageUrl: httpUrl.nullable().exactOptional(),
     //Always adds a new rating. PATCH /ratings/:id edits an existing one
     rating: newRatingFields.exactOptional(),
   })
