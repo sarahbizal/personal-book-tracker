@@ -2,6 +2,7 @@ import type {
   BookFormValues,
   NewBook,
   NewRating,
+  Rating,
   RatingFormValues,
 } from "./types/book";
 
@@ -23,5 +24,14 @@ export function toNewRating(values: RatingFormValues): NewRating | undefined {
     ...(values.stars && { rating: Number(values.stars) }),
     ...(values.dateFinished && { dateFinished: values.dateFinished }),
     ...(review && { bookReviewText: review }),
+  };
+}
+
+//For editing a saved rating, where an erased field has to be null to clear it
+export function toRatingValues(values: RatingFormValues): Omit<Rating, "id"> {
+  return {
+    rating: values.stars ? Number(values.stars) : null,
+    dateFinished: values.dateFinished || null,
+    bookReviewText: values.review.trim() || null,
   };
 }

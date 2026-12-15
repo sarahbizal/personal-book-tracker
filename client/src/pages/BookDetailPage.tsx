@@ -5,8 +5,15 @@ import { useAuth } from "../components/auth/AuthContext";
 import { useAdminAction } from "../components/auth/useAdminAction";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
+import EditRatingForm from "../components/books/EditRatingForm";
 import Modal from "../components/layout/Modal";
-import type { Book, BookChanges, BookWithRatings } from "../types/book";
+import type {
+  Book,
+  BookChanges,
+  BookWithRatings,
+  Rating,
+  RatingChanges,
+} from "../types/book";
 
 interface BookLoaderProps {
   id: string;
@@ -19,6 +26,8 @@ function BookLoader({ id }: BookLoaderProps) {
   const [genres, setGenres] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  //null means the edit rating form is closed
+  const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   //Goes up after a save, which reruns the effects that load the book and genres
   const [saveCount, setSaveCount] = useState(0);
@@ -98,6 +107,36 @@ function BookLoader({ id }: BookLoaderProps) {
     }
   });
 
+  const handleCloseEditRating = () => {
+    setEditingRating(null);
+  };
+
+  const handleSaveRating = adminAction(
+    async (ratingId: number, changes: RatingChanges) => {
+      setIsSaving(true);
+      try {
+        const saved = await fetchJson<Rating>(`/ratings/${ratingId}`, {
+          method: "PATCH",
+          body: changes,
+        });
+        //Same as handleSave. The reload also puts the ratings back in order if the date changed
+        setBook(
+          (prev) =>
+            prev && {
+              ...prev,
+              ratings: prev.ratings.map((rating) =>
+                rating.id === ratingId ? { ...rating, ...saved } : rating,
+              ),
+            },
+        );
+        setEditingRating(null);
+        setSaveCount((prev) => prev + 1);
+      } finally {
+        setIsSaving(false);
+      }
+    },
+  );
+
   if (!book) {
     return error ? (
       <p role="alert">{error}</p>
@@ -124,7 +163,11 @@ function BookLoader({ id }: BookLoaderProps) {
           Saved, but couldn't reload the book. Refresh to see the latest.
         </p>
       )}
-      <BookDetail book={book} />
+      <BookDetail
+        book={book}
+        onEditRating={isAdmin ? setEditingRating : undefined}
+        isEditDisabled={isSaving}
+      />
       {/* Checking isAdmin closes the modal if a 401 logs me out */}
       <Modal
         isOpen={isAdmin === true && isEditing}
@@ -137,6 +180,19 @@ function BookLoader({ id }: BookLoaderProps) {
           onSubmit={handleSave}
           onCancel={handleCloseEdit}
         />
+      </Modal>
+      <Modal
+        isOpen={isAdmin === true && editingRating !== null}
+        title="Edit rating"
+        onClose={handleCloseEditRating}
+      >
+        {editingRating && (
+          <EditRatingForm
+            rating={editingRating}
+            onSubmit={(changes) => handleSaveRating(editingRating.id, changes)}
+            onCancel={handleCloseEditRating}
+          />
+        )}
       </Modal>
     </>
   );

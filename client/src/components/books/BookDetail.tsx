@@ -1,12 +1,19 @@
 import placeholderCover from "../../assets/placeholder-cover.jpg";
-import type { BookWithRatings } from "../../types/book";
+import type { BookWithRatings, Rating } from "../../types/book";
 import RatingItem from "./RatingItem";
 
 interface BookDetailProps {
   book: BookWithRatings;
+  //Left out for viewers, who can't edit
+  onEditRating?: (rating: Rating) => void;
+  isEditDisabled?: boolean;
 }
 
-function BookDetail({ book }: BookDetailProps) {
+function BookDetail({
+  book,
+  onEditRating,
+  isEditDisabled = false,
+}: BookDetailProps) {
   return (
     <article>
       <img
@@ -29,6 +36,8 @@ function BookDetail({ book }: BookDetailProps) {
               rating={rating.rating}
               dateFinished={rating.dateFinished}
               bookReviewText={rating.bookReviewText}
+              onEdit={onEditRating && (() => onEditRating(rating))}
+              isEditDisabled={isEditDisabled}
             />
           ))}
         </ul>

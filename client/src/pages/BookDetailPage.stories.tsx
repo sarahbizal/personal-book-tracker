@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import { AuthContext } from "../components/auth/AuthContext";
-import type { BookWithRatings } from "../types/book";
+import type { BookWithRatings, Rating } from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 
 interface PageArgs {
   path: string;
   isAdmin: boolean;
+  ratings: Rating[];
   patchFails: boolean;
   reloadAfterSave: "works" | "fails" | "never finishes";
 }
@@ -16,7 +17,11 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
 //Stands in for the server. Only book 1 exists, and a PATCH changes what the next GET sends
-function fakeServer({ patchFails, reloadAfterSave }: PageArgs) {
+function fakeServer({
+  ratings: startingRatings,
+  patchFails,
+  reloadAfterSave,
+}: PageArgs) {
   let isSaved = false;
   let book: BookWithRatings = {
     id: 1,
@@ -25,12 +30,24 @@ function fakeServer({ patchFails, reloadAfterSave }: PageArgs) {
     genre: "Sci-fi",
     readStatus: "read",
     coverImageUrl: null,
-    ratings: [],
+    ratings: startingRatings,
   };
 
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/genres")) return json(["Sci-fi"]);
+    const ratingId = Number(url.match(/\/ratings\/(\d+)$/)?.[1]);
+    if (ratingId) {
+      const changes = JSON.parse(String(init?.body));
+      book = {
+        ...book,
+        ratings: book.ratings.map((rating) =>
+          rating.id === ratingId ? { ...rating, ...changes } : rating,
+        ),
+      };
+      isSaved = true;
+      return json(book.ratings.find((rating) => rating.id === ratingId));
+    }
     if (!url.endsWith("/books/1")) return json({ error: "Not found" }, 404);
     if (init?.method === "PATCH") {
       if (patchFails) return json({ error: "Something went wrong" }, 500);
@@ -50,7 +67,11 @@ function fakeServer({ patchFails, reloadAfterSave }: PageArgs) {
     if (isSaved && reloadAfterSave === "never finishes") {
       return new Promise<Response>(() => {});
     }
-    return json(book);
+    //Newest finish first and undated last, like the real GET
+    const ratings = book.ratings.toSorted((a, b) =>
+      (b.dateFinished ?? "").localeCompare(a.dateFinished ?? ""),
+    );
+    return json({ ...book, ratings });
   };
 }
 
@@ -58,6 +79,7 @@ const meta: Meta<PageArgs> = {
   args: {
     path: "/books/1",
     isAdmin: true,
+    ratings: [],
     patchFails: false,
     reloadAfterSave: "works",
   },
@@ -159,12 +181,66 @@ export const ReloadFailsAfterSave: Story = {
   },
 };
 
-export const ViewerHasNoEditButton: Story = {
-  args: { isAdmin: false },
+const twoRatings: Rating[] = [
+  {
+    id: 2,
+    rating: 5,
+    dateFinished: "2025-06-15",
+    bookReviewText: "Even better",
+  },
+  { id: 1, rating: 3, dateFinished: null, bookReviewText: "Too much sand" },
+];
+
+//The reload never finishes, so this only passes if the page uses the save's response
+export const EditOneRating: Story = {
+  args: { ratings: twoRatings, reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit rating" }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Edit rating" }));
+    await expect(dialog.getByLabelText("Stars")).toHaveValue("3");
+    await userEvent.selectOptions(dialog.getByLabelText("Stars"), "4 stars");
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    const [reread, first] = canvas.getAllByRole("listitem");
+    await expect(reread).toHaveTextContent("5 out of 5");
+    await expect(first).toHaveTextContent("4 out of 5");
+    await expect(first).toHaveTextContent("Too much sand");
+  },
+};
+
+//The new order only comes from the reload
+export const ChangedDateReordersRatings: Story = {
+  args: { ratings: twoRatings },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit rating" }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Edit rating" }));
+    await userEvent.type(
+      dialog.getByLabelText("Date finished (optional)"),
+      "2025-08-01",
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent(
+        "3 out of 5",
+      ),
+    );
+  },
+};
+
+export const ViewerHasNoEditButtons: Story = {
+  args: { isAdmin: false, ratings: twoRatings },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { name: "Dune" });
     await expect(
-      canvas.queryByRole("button", { name: "Edit book" }),
+      canvas.queryByRole("button", { name: /^Edit/ }),
     ).not.toBeInTheDocument();
   },
 };
