@@ -1,0 +1,90 @@
+# App Platform settings for #23. The steps are in docs/deploying.md
+name: book-tracker
+region: nyc
+
+# The site and the API share one address, so the login cookie works
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /api
+      component:
+        name: api
+        # Without this, Digital Ocean removes /api before the server sees it
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /
+      component:
+        name: client
+
+static_sites:
+  - name: client
+    github:
+      repo: sarahbizal/personal-book-tracker
+      branch: main
+      deploy_on_push: false
+    source_dir: client
+    environment_slug: node-js
+    build_command: npm run build
+    output_dir: dist
+    # Lets a page like /books/5 load directly
+    catchall_document: index.html
+    envs:
+      # The API is on the same address. Without this the build still passes, but every API call fails
+      - key: VITE_API_URL
+        scope: BUILD_TIME
+        value: /
+
+services:
+  - name: api
+    github:
+      repo: sarahbizal/personal-book-tracker
+      branch: main
+      # Off so a merge doesn't skip the security check before a deploy
+      deploy_on_push: false
+    source_dir: server
+    environment_slug: node-js
+    build_command: npm run build
+    run_command: npm start
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    # The login limit counts in memory, so keep this at 1
+    instance_count: 1
+    http_port: 8080
+    health_check:
+      http_path: /health
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
+      - key: CORS_ORIGIN
+        scope: RUN_TIME
+        value: ${APP_URL}
+      - key: CLIENT_IP_HEADER
+        scope: RUN_TIME
+        value: do-connecting-ip
+      # ADMIN_PASSWORD_HASH is missing on purpose. Never put it here, see docs/deploying.md
+
+jobs:
+  # Runs before each deploy goes live, since the database only accepts connections from the app
+  - name: migrate
+    kind: PRE_DEPLOY
+    github:
+      repo: sarahbizal/personal-book-tracker
+      branch: main
+      deploy_on_push: false
+    source_dir: server
+    environment_slug: node-js
+    run_command: npm run db:migrate:deploy
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    instance_count: 1
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        value: ${db.DATABASE_URL}
+
+databases:
+  - name: db
+    engine: PG
+    version: "16"
+    production: false
