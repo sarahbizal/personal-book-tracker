@@ -6,6 +6,7 @@ import type {
   NewBook,
   RatingFormValues,
 } from "../../types/book";
+import Button from "../layout/Button";
 import BookFields from "./BookFields";
 import RatingFields from "./RatingFields";
 
@@ -59,12 +60,10 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
       )}
       {error && <p role="alert">{error}</p>}
       {/* Disabled while saving so a double click can't add the book twice */}
-      <button type="submit" disabled={isSubmitting}>
+      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
         {isSubmitting ? "Adding..." : "Add book"}
-      </button>
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
+      </Button>
+      <Button onClick={onCancel}>Cancel</Button>
     </form>
   );
 }

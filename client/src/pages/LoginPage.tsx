@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
 import { useAuth } from "../components/auth/AuthContext";
+import Button from "../components/layout/Button";
 
 function LoginPage() {
   const { isAdmin, login } = useAuth();
@@ -57,9 +58,9 @@ function LoginPage() {
           value={password}
           onChange={handlePasswordChange}
         />
-        <button type="submit" disabled={isSubmitting}>
+        <Button type="submit" variant="primary" isDisabled={isSubmitting}>
           {isSubmitting ? "Logging in..." : "Log in"}
-        </button>
+        </Button>
       </form>
       {error && <p role="alert">{error}</p>}
       <Link to="/">Back to books</Link>

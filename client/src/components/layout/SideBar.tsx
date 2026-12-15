@@ -8,7 +8,7 @@ interface SideBarProps {
 
 function SideBar({ genres, selectedGenre, onSelectGenre }: SideBarProps) {
   return (
-    <aside className="sidebar">
+    <aside className="flex flex-col gap-3 md:w-52 md:shrink-0">
       <h2>Genres</h2>
       <GenreList
         items={genres}

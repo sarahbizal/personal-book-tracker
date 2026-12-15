@@ -21,7 +21,7 @@ function FinishedFilter({
   };
 
   return (
-    <label className="filter">
+    <label className="text-muted flex flex-col gap-1 text-base">
       Finished
       <select value={selectedFinished ?? ""} onChange={handleChange}>
         <option value="">Any</option>

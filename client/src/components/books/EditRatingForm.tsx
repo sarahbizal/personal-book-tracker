@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toRatingValues } from "../../bookForm";
 import type { Rating, RatingChanges, RatingFormValues } from "../../types/book";
+import Button from "../layout/Button";
 import RatingFields from "./RatingFields";
 
 interface EditRatingFormProps {
@@ -59,12 +60,10 @@ function EditRatingForm({ rating, onSubmit, onCancel }: EditRatingFormProps) {
     <form onSubmit={handleSubmit}>
       <RatingFields values={values} onChange={setValues} />
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={isSubmitting}>
+      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
         {isSubmitting ? "Saving..." : "Save changes"}
-      </button>
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
+      </Button>
+      <Button onClick={onCancel}>Cancel</Button>
     </form>
   );
 }

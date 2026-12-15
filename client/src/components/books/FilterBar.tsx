@@ -15,7 +15,7 @@ function FilterBar({
   onChangeFilters,
 }: FilterBarProps) {
   return (
-    <section className="filter-bar" aria-label="Filters">
+    <section className="flex flex-wrap gap-4" aria-label="Filters">
       <ReadStatusFilter
         selectedStatus={filters.readStatus}
         onSelectStatus={(status) =>

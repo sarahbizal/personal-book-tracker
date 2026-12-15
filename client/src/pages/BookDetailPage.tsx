@@ -6,6 +6,7 @@ import { useAdminAction } from "../components/auth/useAdminAction";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
+import Button from "../components/layout/Button";
 import Modal from "../components/layout/Modal";
 import type {
   Book,
@@ -148,14 +149,14 @@ function BookLoader({ id }: BookLoaderProps) {
     <>
       {isAdmin && (
         //Disabled while saving, so an earlier save can't close a newly opened form
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          disabled={isSaving}
+        <Button
+          variant="primary"
+          opensDialog
+          isDisabled={isSaving}
           onClick={handleOpenEdit}
         >
           Edit book
-        </button>
+        </Button>
       )}
       {/* With a book already showing, only the reload after a save can fail */}
       {error && (

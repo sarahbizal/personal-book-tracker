@@ -1,12 +1,14 @@
+import Button from "../layout/Button";
+
 interface AddBookButtonProps {
   onClick: () => void;
 }
 
 function AddBookButton({ onClick }: AddBookButtonProps) {
   return (
-    <button type="button" aria-haspopup="dialog" onClick={onClick}>
+    <Button variant="primary" opensDialog onClick={onClick}>
       Add a book
-    </button>
+    </Button>
   );
 }
 

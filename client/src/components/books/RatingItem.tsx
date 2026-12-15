@@ -1,4 +1,5 @@
 import { formatDate } from "../../dates";
+import Button from "../layout/Button";
 
 interface RatingItemProps {
   rating: number | null;
@@ -26,20 +27,19 @@ function RatingItem({
       {bookReviewText && <p>{bookReviewText}</p>}
       {isEmpty && <p>No stars or finish date</p>}
       {onEdit && (
-        <button
-          type="button"
-          aria-haspopup="dialog"
+        <Button
+          opensDialog
           //The date tells the buttons apart when a book has more than one rating
-          aria-label={
+          ariaLabel={
             dateFinished
               ? `Edit rating finished ${formatDate(dateFinished)}`
               : undefined
           }
-          disabled={isEditDisabled}
+          isDisabled={isEditDisabled}
           onClick={onEdit}
         >
           Edit rating
-        </button>
+        </Button>
       )}
     </li>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Button from "../layout/Button";
 
 interface SearchBarProps {
   onSearch: (title: string) => void;
@@ -18,15 +19,18 @@ function SearchBar({ onSearch }: SearchBarProps) {
   };
 
   return (
-    <form role="search" onSubmit={handleSubmit}>
+    <form role="search" onSubmit={handleSubmit} className="flex min-w-0 gap-2">
       <input
         type="text"
         aria-label="Search books by title"
-        placeholder="search..."
+        placeholder="Search by title"
         value={searchQuery}
         onChange={handleSearchChange}
+        className="min-w-0 flex-1 md:w-72"
       />
-      <button type="submit">Search</button>
+      <Button type="submit" variant="primary">
+        Search
+      </Button>
     </form>
   );
 }
