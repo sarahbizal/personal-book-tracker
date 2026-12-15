@@ -11,6 +11,20 @@ export interface Book {
   coverImageUrl: string | null;
 }
 
+//bookReviewText is always null for viewers. Only the admin gets the real text
+export interface Rating {
+  id: number;
+  rating: number | null;
+  //YYYY-MM-DD
+  dateFinished: string | null;
+  bookReviewText: string | null;
+}
+
+//What GET /books/:id sends. GET /books leaves the ratings out
+export interface BookWithRatings extends Book {
+  ratings: Rating[];
+}
+
 //The optional rating POST /books saves with the book. Leave out what I didn't fill in
 export interface NewRating {
   rating?: number;
