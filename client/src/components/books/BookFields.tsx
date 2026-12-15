@@ -62,17 +62,6 @@ function BookFields({ values, genres, onChange }: BookFieldsProps) {
           <option value="read">Read</option>
         </select>
       </label>
-      <label>
-        Cover image URL (optional)
-        <input
-          type="url"
-          pattern="https?://.+"
-          value={values.coverImageUrl}
-          onChange={(e) =>
-            onChange({ ...values, coverImageUrl: e.target.value })
-          }
-        />
-      </label>
     </fieldset>
   );
 }

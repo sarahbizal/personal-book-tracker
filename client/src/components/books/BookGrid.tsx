@@ -7,7 +7,8 @@ interface BookGridProps {
 
 function BookGrid({ books }: BookGridProps) {
   return (
-    <div>
+    //As many columns as fit. The 42% keeps two across on a phone
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(11rem,42%),1fr))] gap-x-6 gap-y-10">
       {books.map((book) => (
         <BookCard
           key={book.id}
@@ -16,7 +17,6 @@ function BookGrid({ books }: BookGridProps) {
           author={book.author}
           genre={book.genre}
           readStatus={book.readStatus}
-          coverImageUrl={book.coverImageUrl}
         />
       ))}
     </div>

@@ -9,7 +9,6 @@ const unchanged = {
   author: "Frank Herbert",
   genre: "Sci-fi",
   readStatus: "read" as const,
-  coverImageUrl: null,
 };
 
 const meta: Meta<typeof EditBookForm> = {

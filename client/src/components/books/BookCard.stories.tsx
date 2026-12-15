@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import primaryBookCover from "../../assets/primary-book-cover.jpg";
 import BookCard from "./BookCard";
 
 const meta: Meta<typeof BookCard> = {
@@ -8,7 +7,9 @@ const meta: Meta<typeof BookCard> = {
   decorators: [
     (Story) => (
       <MemoryRouter>
-        <Story />
+        <div className="w-48">
+          <Story />
+        </div>
       </MemoryRouter>
     ),
   ],
@@ -24,20 +25,4 @@ export default meta;
 
 type Story = StoryObj<typeof BookCard>;
 
-export const Primary: Story = {
-  args: {
-    coverImageUrl: primaryBookCover,
-  },
-};
-
-export const NoCoverImage: Story = {
-  args: {
-    coverImageUrl: null,
-  },
-};
-
-export const InvalidCoverUrl: Story = {
-  args: {
-    coverImageUrl: "image",
-  },
-};
+export const Primary: Story = {};

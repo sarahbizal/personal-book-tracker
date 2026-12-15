@@ -23,7 +23,6 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
     author: book.author,
     genre: book.genre,
     readStatus: book.readStatus,
-    coverImageUrl: book.coverImageUrl ?? "",
   });
   //null while the rating section is closed, so fixing a typo doesn't add a rating dated today
   const [rating, setRating] = useState<RatingFormValues | null>(null);

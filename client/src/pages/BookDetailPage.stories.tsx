@@ -29,7 +29,6 @@ function fakeServer({
     author: "Frank Herbert",
     genre: "Sci-fi",
     readStatus: "read",
-    coverImageUrl: null,
     ratings: startingRatings,
   };
 

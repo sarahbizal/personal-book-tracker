@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import placeholderCover from "../../assets/placeholder-cover.jpg";
+import ClothCover from "./ClothCover";
 
 interface BookCardProps {
   id: number;
@@ -7,29 +7,21 @@ interface BookCardProps {
   author: string;
   genre: string;
   readStatus: string;
-  coverImageUrl: string | null;
 }
 
-function BookCard({
-  id,
-  title,
-  author,
-  genre,
-  readStatus,
-  coverImageUrl,
-}: BookCardProps) {
+function BookCard({ id, title, author, genre, readStatus }: BookCardProps) {
   return (
-    <Link to={`/books/${id}`}>
-      {/* Empty alt because the title is right below, and the link would read it twice */}
-      <img
-        src={coverImageUrl ?? placeholderCover}
-        alt=""
-        style={{ width: "150px", height: "auto" }}
-      />
-      <h3>{title}</h3>
-      <p>{author}</p>
-      <p>{genre}</p>
-      <p>{readStatus}</p>
+    <Link to={`/books/${id}`} className="group flex flex-col gap-3">
+      <ClothCover id={id} title={title} author={author} />
+      <div className="wrap-break-word">
+        <h3 className="text-xl leading-tight font-medium group-hover:underline">
+          {title}
+        </h3>
+        <p>{author}</p>
+        <p className="text-muted text-base">
+          {genre} · {readStatus}
+        </p>
+      </div>
     </Link>
   );
 }

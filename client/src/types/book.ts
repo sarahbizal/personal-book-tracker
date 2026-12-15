@@ -8,7 +8,6 @@ export interface Book {
   author: string;
   genre: string;
   readStatus: ReadStatus;
-  coverImageUrl: string | null;
 }
 
 //bookReviewText is always null for viewers. Only the admin gets the real text
@@ -47,7 +46,6 @@ export interface BookFormValues {
   author: string;
   genre: string;
   readStatus: ReadStatus;
-  coverImageUrl: string;
 }
 
 export interface RatingFormValues {
