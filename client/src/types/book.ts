@@ -35,6 +35,21 @@ export interface NewRating {
 //What POST /books takes. The server assigns the id
 export type NewBook = Omit<Book, "id"> & { rating?: NewRating };
 
+//What the form inputs hold. Inputs work with strings, so "" means not filled in
+export interface BookFormValues {
+  title: string;
+  author: string;
+  genre: string;
+  readStatus: ReadStatus;
+  coverImageUrl: string;
+}
+
+export interface RatingFormValues {
+  stars: string;
+  dateFinished: string;
+  review: string;
+}
+
 //null means that filter isn't set, so it doesn't narrow the list
 export interface BookFilters {
   readStatus: ReadStatus | null;
