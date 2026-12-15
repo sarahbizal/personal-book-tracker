@@ -1,5 +1,4 @@
 import { Routes, Route } from "react-router";
-import "./App.css";
 import BookDetailPage from "./pages/BookDetailPage";
 import BooksMainPage from "./pages/BooksMainPage";
 import BookTubePage from "./pages/BookTubePage";
