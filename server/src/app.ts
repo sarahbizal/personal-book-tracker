@@ -104,13 +104,24 @@ const nonEmptyRatingFields = ratingFields.refine(
   { message: "At least one field is required" },
 );
 
+//For creating, where null or a blank review is the same as not sent. An edit can send null to clear a field
+function hasRatingValue(body: z.infer<typeof ratingFields>) {
+  return Boolean(
+    body.rating || body.dateFinished || body.bookReviewText?.trim(),
+  );
+}
+
+const newRatingFields = ratingFields.refine(hasRatingValue, {
+  message: "At least one field is required",
+});
+
 const bookCreateSchema = z.object({
   title: requiredText,
   author: requiredText,
   genre: requiredText,
   readStatus: readStatus.exactOptional(),
   coverImageUrl: httpUrl.nullable().exactOptional(),
-  rating: nonEmptyRatingFields.exactOptional(),
+  rating: newRatingFields.exactOptional(),
 });
 
 const bookUpdateSchema = z
@@ -120,6 +131,8 @@ const bookUpdateSchema = z
     genre: requiredText.exactOptional(),
     readStatus: readStatus.exactOptional(),
     coverImageUrl: httpUrl.nullable().exactOptional(),
+    //Always adds a new rating. PATCH /ratings/:id edits an existing one
+    rating: newRatingFields.exactOptional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: "At least one field is required",
@@ -163,7 +176,9 @@ function finishedRange(finished: string) {
   };
 }
 
-const ratingCreateSchema = ratingFields.extend({ bookId: dbId });
+const ratingCreateSchema = ratingFields
+  .extend({ bookId: dbId })
+  .refine(hasRatingValue, { message: "At least one rating field is required" });
 
 function toPlainDate(date: string | null | undefined) {
   return date ? Temporal.PlainDate.from(date) : null;
@@ -373,15 +388,27 @@ api.patch("/books/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  const changes = body.data.genre
-    ? {
-        ...body.data,
-        genre: await matchExistingGenre(body.data.genre, id.data),
-      }
-    : body.data;
-  const editBook = await db.orm.public.Books.where({ id: id.data }).update(
-    changes,
-  );
+  const { rating, ...fields } = body.data;
+  const changes = fields.genre
+    ? { ...fields, genre: await matchExistingGenre(fields.genre, id.data) }
+    : fields;
+  const editBook = await db.transaction(async (tx) => {
+    const bookQuery = tx.orm.public.Books.where({ id: id.data });
+    //A rating-only body has nothing to update
+    const book =
+      Object.keys(changes).length > 0
+        ? await bookQuery.update(changes)
+        : await bookQuery.first();
+    if (book && rating) {
+      const { dateFinished, ...ratingValues } = rating;
+      await tx.orm.public.Ratings.create({
+        ...ratingValues,
+        bookId: book.id,
+        dateFinished: toPlainDate(dateFinished),
+      });
+    }
+    return book;
+  });
   if (!editBook) {
     res.status(404).json({ error: `Book ${id.data} not found` });
     return;
