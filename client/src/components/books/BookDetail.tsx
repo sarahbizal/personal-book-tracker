@@ -6,8 +6,9 @@ import RatingItem from "./RatingItem";
 
 interface BookDetailProps {
   book: BookWithRatings;
-  //Both are left out for viewers, who can't edit
+  //All three are left out for viewers, who can't edit
   onEditBook?: () => void;
+  onAddRating?: () => void;
   onEditRating?: (rating: Rating) => void;
   isEditDisabled?: boolean;
 }
@@ -15,6 +16,7 @@ interface BookDetailProps {
 function BookDetail({
   book,
   onEditBook,
+  onAddRating,
   onEditRating,
   isEditDisabled = false,
 }: BookDetailProps) {
@@ -34,15 +36,28 @@ function BookDetail({
           <p className="text-muted max-w-full wrap-break-word">
             {book.genre} · {book.readStatus}
           </p>
-          {onEditBook && (
-            <Button
-              variant="primary"
-              opensDialog
-              isDisabled={isEditDisabled}
-              onClick={onEditBook}
-            >
-              Edit book
-            </Button>
+          {(onEditBook || onAddRating) && (
+            <div className="flex flex-wrap gap-3">
+              {onEditBook && (
+                <Button
+                  variant="primary"
+                  opensDialog
+                  isDisabled={isEditDisabled}
+                  onClick={onEditBook}
+                >
+                  Edit book
+                </Button>
+              )}
+              {onAddRating && (
+                <Button
+                  opensDialog
+                  isDisabled={isEditDisabled}
+                  onClick={onAddRating}
+                >
+                  {book.ratings.length > 0 ? "Add reread" : "Add rating"}
+                </Button>
+              )}
+            </div>
           )}
         </div>
         <section className="flex flex-col gap-4">

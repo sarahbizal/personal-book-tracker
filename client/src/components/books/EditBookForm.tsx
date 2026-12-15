@@ -1,15 +1,8 @@
 import { useState } from "react";
-import { toBookBody, toNewRating } from "../../bookForm";
-import { todayLocal } from "../../dates";
-import type {
-  Book,
-  BookChanges,
-  BookFormValues,
-  RatingFormValues,
-} from "../../types/book";
+import { toBookBody } from "../../bookForm";
+import type { Book, BookChanges, BookFormValues } from "../../types/book";
 import Button from "../layout/Button";
 import BookFields from "./BookFields";
-import RatingFields from "./RatingFields";
 
 interface EditBookFormProps {
   book: Book;
@@ -25,30 +18,16 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
     genre: book.genre,
     readStatus: book.readStatus,
   });
-  //null while the rating section is closed, so fixing a typo doesn't add a rating dated today
-  const [rating, setRating] = useState<RatingFormValues | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isRead = values.readStatus === "read";
-
-  const handleToggleRating = () => {
-    setRating(
-      rating ? null : { stars: "", dateFinished: todayLocal(), review: "" },
-    );
-  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsSubmitting(true);
 
-    const newRating = isRead && rating ? toNewRating(rating) : undefined;
-
     try {
-      await onSubmit({
-        ...toBookBody(values),
-        ...(newRating && { rating: newRating }),
-      });
+      await onSubmit(toBookBody(values));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -59,16 +38,7 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
   return (
     <form onSubmit={handleSubmit}>
       <BookFields values={values} genres={genres} onChange={setValues} />
-      {isRead && (
-        <>
-          <Button onClick={handleToggleRating}>
-            {rating ? "Remove rating" : "Add a rating"}
-          </Button>
-          {rating && <RatingFields values={rating} onChange={setRating} />}
-        </>
-      )}
       {error && <p role="alert">{error}</p>}
-      {/* Disabled while saving so a double click can't add the rating twice */}
       <Button type="submit" variant="primary" isDisabled={isSubmitting}>
         {isSubmitting ? "Saving..." : "Save changes"}
       </Button>

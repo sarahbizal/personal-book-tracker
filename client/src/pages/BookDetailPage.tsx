@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ApiError, fetchJson } from "../api";
 import { useAuth } from "../components/auth/AuthContext";
 import { useAdminAction } from "../components/auth/useAdminAction";
+import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
@@ -11,6 +12,7 @@ import type {
   Book,
   BookChanges,
   BookWithRatings,
+  NewRating,
   Rating,
   RatingChanges,
 } from "../types/book";
@@ -26,6 +28,7 @@ function BookLoader({ id }: BookLoaderProps) {
   const [genres, setGenres] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [isAddingRating, setIsAddingRating] = useState(false);
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -101,11 +104,24 @@ function BookLoader({ id }: BookLoaderProps) {
       //The response has no ratings, so the old ones stay until then
       setBook((prev) => prev && { ...prev, ...saved });
       setIsEditing(false);
+      setIsAddingRating(false);
       setSaveCount((prev) => prev + 1);
     } finally {
       setIsSaving(false);
     }
   });
+
+  const handleOpenAddRating = () => {
+    setIsAddingRating(true);
+  };
+
+  const handleCloseAddRating = () => {
+    setIsAddingRating(false);
+  };
+
+  //Saving a rating means I finished the book, so it also marks it as read
+  const handleAddRating = (rating: NewRating) =>
+    handleSave({ readStatus: "read", rating });
 
   const handleCloseEditRating = () => {
     setEditingRating(null);
@@ -156,6 +172,7 @@ function BookLoader({ id }: BookLoaderProps) {
       <BookDetail
         book={book}
         onEditBook={isAdmin ? handleOpenEdit : undefined}
+        onAddRating={isAdmin ? handleOpenAddRating : undefined}
         onEditRating={isAdmin ? setEditingRating : undefined}
         isEditDisabled={isSaving}
       />
@@ -170,6 +187,16 @@ function BookLoader({ id }: BookLoaderProps) {
           genres={genres}
           onSubmit={handleSave}
           onCancel={handleCloseEdit}
+        />
+      </Modal>
+      <Modal
+        isOpen={isAdmin === true && isAddingRating}
+        title={book.ratings.length > 0 ? "Add reread" : "Add rating"}
+        onClose={handleCloseAddRating}
+      >
+        <AddRatingForm
+          onSubmit={handleAddRating}
+          onCancel={handleCloseAddRating}
         />
       </Modal>
       <Modal
