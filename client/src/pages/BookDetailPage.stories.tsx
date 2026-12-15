@@ -2,12 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import { AuthContext } from "../components/auth/AuthContext";
-import type { BookWithRatings, Rating } from "../types/book";
+import type { BookWithRatings, Rating, ReadStatus } from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 
 interface PageArgs {
   path: string;
   isAdmin: boolean;
+  readStatus: ReadStatus;
   ratings: Rating[];
   patchFails: boolean;
   reloadAfterSave: "works" | "fails" | "never finishes";
@@ -18,6 +19,7 @@ const json = (body: unknown, status = 200) =>
 
 //Stands in for the server. Only book 1 exists, and a PATCH changes what the next GET sends
 function fakeServer({
+  readStatus,
   ratings: startingRatings,
   patchFails,
   reloadAfterSave,
@@ -28,7 +30,7 @@ function fakeServer({
     title: "Dune",
     author: "Frank Herbert",
     genre: "Sci-fi",
-    readStatus: "read",
+    readStatus,
     ratings: startingRatings,
   };
 
@@ -55,7 +57,7 @@ function fakeServer({
         ...book,
         ...changes,
         ratings: rating
-          ? [{ id: 1, bookReviewText: null, ...rating }]
+          ? [...book.ratings, { id: 3, bookReviewText: null, ...rating }]
           : book.ratings,
       };
       isSaved = true;
@@ -78,6 +80,7 @@ const meta: Meta<PageArgs> = {
   args: {
     path: "/books/1",
     isAdmin: true,
+    readStatus: "read",
     ratings: [],
     patchFails: false,
     reloadAfterSave: "works",
@@ -106,7 +109,7 @@ export default meta;
 
 type Story = StoryObj<PageArgs>;
 
-export const EditAndRate: Story = {
+export const EditBook: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit book" }),
@@ -115,14 +118,11 @@ export const EditAndRate: Story = {
     const title = dialog.getByLabelText("Title");
     await userEvent.clear(title);
     await userEvent.type(title, "Dune Messiah");
-    await userEvent.click(dialog.getByRole("button", { name: "Add a rating" }));
-    await userEvent.selectOptions(dialog.getByLabelText("Stars"), "4 stars");
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
 
     await expect(
       await canvas.findByRole("heading", { name: "Dune Messiah" }),
     ).toBeVisible();
-    await expect(canvas.getByText("4 out of 5")).toBeVisible();
     await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
   },
 };
@@ -190,6 +190,46 @@ const twoRatings: Rating[] = [
   { id: 1, rating: 3, dateFinished: null, bookReviewText: "Too much sand" },
 ];
 
+export const AddReread: Story = {
+  args: { readStatus: "reading", ratings: twoRatings },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Add reread" }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Add reread" }));
+    await userEvent.selectOptions(dialog.getByLabelText("Stars"), "4 stars");
+    await userEvent.click(dialog.getByRole("button", { name: "Save rating" }));
+
+    //Dated today, so it goes above the older ratings
+    await waitFor(() =>
+      expect(canvas.getAllByRole("listitem")).toHaveLength(3),
+    );
+    await expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent(
+      "4 out of 5",
+    );
+    await expect(canvas.getByText("Sci-fi · read")).toBeVisible();
+    await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+};
+
+export const AddFirstRating: Story = {
+  args: { readStatus: "want to read" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Add rating" }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Add rating" }));
+    await userEvent.selectOptions(dialog.getByLabelText("Stars"), "5 stars");
+    await userEvent.click(dialog.getByRole("button", { name: "Save rating" }));
+
+    await expect(await canvas.findByText("5 out of 5")).toBeVisible();
+    await expect(canvas.getByText("Sci-fi · read")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Add reread" }),
+    ).toBeVisible();
+  },
+};
+
 //The reload never finishes, so this only passes if the page uses the save's response
 export const EditOneRating: Story = {
   args: { ratings: twoRatings, reloadAfterSave: "never finishes" },
@@ -239,7 +279,7 @@ export const ViewerHasNoEditButtons: Story = {
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { name: "Dune" });
     await expect(
-      canvas.queryByRole("button", { name: /^Edit/ }),
+      canvas.queryByRole("button", { name: /^(Edit|Add)/ }),
     ).not.toBeInTheDocument();
   },
 };
