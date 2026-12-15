@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import express from "express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
@@ -44,6 +44,7 @@ async function succeed(app: express.Express) {
 }
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   for (const token of createdTokens.splice(0)) {
     const tokenHash = createHash("sha256").update(token).digest("base64url");
     await db.orm.public.Sessions.where({ tokenHash }).deleteAll();
@@ -103,6 +104,28 @@ describe("login rate limit", () => {
 
     //The proxy appends the real client IP last, so changing the first entry changes nothing
     const res = await attempt(app, "not-the-password", "198.51.100.8, 203.0.113.1");
+    expect(res.status).toBe(429);
+  });
+
+  it("limits each visitor separately by the header in CLIENT_IP_HEADER", async () => {
+    vi.stubEnv("CLIENT_IP_HEADER", "do-connecting-ip");
+    const app = buildApp();
+    const attemptFrom = (ip: string) =>
+      attempt(app, "not-the-password").set("do-connecting-ip", ip);
+
+    for (let i = 0; i < 5; i++) {
+      expect((await attemptFrom("203.0.113.1")).status).toBe(401);
+    }
+    expect((await attemptFrom("203.0.113.1")).status).toBe(429);
+    expect((await attemptFrom("203.0.113.2")).status).toBe(401);
+  });
+
+  it("ignores do-connecting-ip when CLIENT_IP_HEADER isn't set", async () => {
+    vi.stubEnv("CLIENT_IP_HEADER", "");
+    const app = buildApp();
+    await failTimes(app, 5);
+
+    const res = await attempt(app, "not-the-password").set("do-connecting-ip", "203.0.113.2");
     expect(res.status).toBe(429);
   });
 });

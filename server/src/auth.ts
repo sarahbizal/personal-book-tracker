@@ -10,6 +10,7 @@ import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 import { db } from "../prisma/db.js";
 import { verifyPassword } from "./password.js";
+import { rateLimitKey } from "./clientIp.js";
 
 declare global {
   namespace Express {
@@ -136,6 +137,7 @@ export function createAuth({
   const loginLimiter = rateLimit({
     windowMs: LOGIN_WINDOW_MINUTES * 60 * 1000,
     limit: LOGIN_MAX_FAILURES,
+    keyGenerator: rateLimitKey,
     skipSuccessfulRequests: true,
     standardHeaders: "draft-8",
     legacyHeaders: false,
