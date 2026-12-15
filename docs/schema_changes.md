@@ -15,12 +15,12 @@ All commands run from `server/`.
 
 Don't use `npx prisma db update` for real changes. It pushes the contract straight onto the database without writing a migration, so the change can't be repeated anywhere else. It's fine for a throwaway database but that's about it.
 
-The npm scripts pick the database from the env file. `db:migrate` and `db:status` use `server/.env` (dev), and the `:test` versions use `server/.env.test`, even if `DATABASE_URL` is already set in your shell. For any other database, like AWS, pass its URL with `npx prisma db migrate --db <url>`.
+The npm scripts pick the database from the env file. `db:migrate` and `db:status` use `server/.env` (dev), and the `:test` versions use `server/.env.test`, even if `DATABASE_URL` is already set in your shell. For any other database, pass its URL with `npx prisma db migrate --db <url>`. The Digital Ocean database is the exception. The `migrate` job in `.do/app.yaml` runs the migrations there on every deploy.
 
 
 *Databases That Already Have Tables*
 
-`db migrate` decides what to run based on the marker each database carries. A brand new empty database has no marker, so it gets every migration starting from the baseline. That's what an AWS database should be.
+`db migrate` decides what to run based on the marker each database carries. A brand new empty database has no marker, so it gets every migration starting from the baseline. That's what the Digital Ocean database should be.
 
 A database whose tables were built some other way, like from the old `schema.sql`, needs a one-time adoption step first. Otherwise `db migrate` tries to run the baseline's `CREATE TABLE`s on tables that already exist. Sign it with `npx prisma db sign --no-advance-ref --db <url>`, which checks the schema matches before it writes anything. After that, `db migrate` only applies migrations newer than the baseline. I did this for my dev and test databases when the baseline landed.
 

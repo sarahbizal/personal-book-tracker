@@ -7,7 +7,7 @@ This time I'm focusing on the following stack:
 - PostgreSQL
 - React
 
-I'm also learning how to do basic deployment with AWS and how to set up some basic test cases.
+I'm also learning how to do basic deployment with Digital Ocean and how to set up some basic test cases.
 
 *Goals*
 
