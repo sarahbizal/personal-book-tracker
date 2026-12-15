@@ -7,6 +7,7 @@ import type {
   BookFormValues,
   RatingFormValues,
 } from "../../types/book";
+import Button from "../layout/Button";
 import BookFields from "./BookFields";
 import RatingFields from "./RatingFields";
 
@@ -60,20 +61,18 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
       <BookFields values={values} genres={genres} onChange={setValues} />
       {isRead && (
         <>
-          <button type="button" onClick={handleToggleRating}>
+          <Button onClick={handleToggleRating}>
             {rating ? "Remove rating" : "Add a rating"}
-          </button>
+          </Button>
           {rating && <RatingFields values={rating} onChange={setRating} />}
         </>
       )}
       {error && <p role="alert">{error}</p>}
       {/* Disabled while saving so a double click can't add the rating twice */}
-      <button type="submit" disabled={isSubmitting}>
+      <Button type="submit" variant="primary" isDisabled={isSubmitting}>
         {isSubmitting ? "Saving..." : "Save changes"}
-      </button>
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
+      </Button>
+      <Button onClick={onCancel}>Cancel</Button>
     </form>
   );
 }

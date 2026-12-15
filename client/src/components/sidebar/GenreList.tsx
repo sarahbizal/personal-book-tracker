@@ -9,7 +9,8 @@ interface GenreListProps {
 //null means no genre is selected, so all books show
 function GenreList({ items, selectedItem, onSelectItem }: GenreListProps) {
   return (
-    <ul className="genre-list">
+    //A wrapping row on a phone, so a long list doesn't push the books far down
+    <ul className="flex flex-wrap gap-1 md:flex-col">
       <GenreItem
         name="All genres"
         isSelected={selectedItem === null}

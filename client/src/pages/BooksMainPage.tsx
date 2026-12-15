@@ -192,13 +192,27 @@ function BooksMainPage() {
         isAdmin={isAdmin}
         onLogout={handleLogout}
       />
-      <SideBar
-        genres={genres}
-        selectedGenre={selectedGenre}
-        onSelectGenre={handleSelectGenre}
-      />
-      {logoutError && <p role="alert">{logoutError}</p>}
-      <AddBookButton onClick={handleOpenAddBook} />
+      <div className="flex flex-col gap-x-14 gap-y-10 px-[5%] py-10 md:flex-row">
+        <SideBar
+          genres={genres}
+          selectedGenre={selectedGenre}
+          onSelectGenre={handleSelectGenre}
+        />
+        {/* min-w-0 lets this shrink next to the sidebar instead of running off the page */}
+        <main className="flex min-w-0 flex-1 flex-col gap-9">
+          {logoutError && <p role="alert">{logoutError}</p>}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <FilterBar
+              filters={filters}
+              finishedYears={finishedYears}
+              onChangeFilters={handleChangeFilters}
+            />
+            <AddBookButton onClick={handleOpenAddBook} />
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {content}
+        </main>
+      </div>
       <Modal
         isOpen={showAddBookModal}
         title="Add a book"
@@ -210,13 +224,6 @@ function BooksMainPage() {
           onCancel={handleCloseAddBook}
         />
       </Modal>
-      <FilterBar
-        filters={filters}
-        finishedYears={finishedYears}
-        onChangeFilters={handleChangeFilters}
-      />
-      {error && <p role="alert">{error}</p>}
-      {content}
     </div>
   );
 }

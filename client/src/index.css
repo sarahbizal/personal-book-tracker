@@ -48,7 +48,7 @@
   input,
   select,
   textarea {
-    @apply bg-panel border-muted rounded-sm border;
+    @apply bg-panel border-muted text-ink min-h-11 placeholder:text-muted rounded-sm border px-3 py-2;
   }
 
   :focus-visible {

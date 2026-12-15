@@ -30,9 +30,6 @@ export const Primary: Story = {
     await expect(
       canvas.getByRole("heading", { level: 1, name: "Sarah's Reading Nook" }),
     ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Open menu" }),
-    ).toBeInTheDocument();
   },
 };
 

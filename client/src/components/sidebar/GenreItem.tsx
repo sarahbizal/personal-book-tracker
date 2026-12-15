@@ -6,8 +6,13 @@ interface GenreItemProps {
 
 function GenreItem({ name, isSelected, onClick }: GenreItemProps) {
   return (
-    <li className={isSelected ? "genre-list-item active" : "genre-list-item"}>
-      <button type="button" aria-pressed={isSelected} onClick={onClick}>
+    <li className="max-w-full">
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        onClick={onClick}
+        className="aria-pressed:bg-gold aria-pressed:text-page not-aria-pressed:hover:bg-panel min-h-11 w-full cursor-pointer rounded-sm px-3.5 py-2 text-left font-medium wrap-break-word"
+      >
         {name}
       </button>
     </li>
