@@ -17,6 +17,7 @@ function BookGrid({ books }: BookGridProps) {
           author={book.author}
           genre={book.genre}
           readStatus={book.readStatus}
+          emblem={book.emblem}
         />
       ))}
     </div>

@@ -19,6 +19,7 @@ const meta: Meta<typeof BookCard> = {
     author: "Author",
     genre: "Genre",
     readStatus: "reading",
+    emblem: null,
   },
 };
 export default meta;

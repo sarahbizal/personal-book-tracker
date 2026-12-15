@@ -33,6 +33,7 @@ export const SubmitBook: Story = {
       author: "J.R.R. Tolkien",
       genre: "Fantasy",
       readStatus: "read",
+      emblem: null,
       rating: { dateFinished: todayLocal() },
     });
   },
@@ -73,6 +74,7 @@ export const SubmitWithRating: Story = {
     const date = canvas.getByLabelText("Date finished (optional)");
     await userEvent.clear(date);
     await userEvent.type(date, "2026-11-30");
+    await userEvent.click(canvas.getByRole("radio", { name: "spaceship" }));
     await userEvent.type(
       canvas.getByLabelText("Review (optional)"),
       "  Loved the worms ",
@@ -84,6 +86,7 @@ export const SubmitWithRating: Story = {
       author: "Frank Herbert",
       genre: "Sci-fi",
       readStatus: "read",
+      emblem: "spaceship",
       rating: {
         rating: 4,
         dateFinished: "2026-11-30",
@@ -110,6 +113,7 @@ export const ReadWithEmptyRating: Story = {
       author: "Jane Austen",
       genre: "Classic",
       readStatus: "read",
+      emblem: null,
     });
   },
 };
@@ -155,6 +159,7 @@ export const RatingNotSentWhenNotRead: Story = {
       author: "Bram Stoker",
       genre: "Horror",
       readStatus: "reading",
+      emblem: null,
     });
   },
 };

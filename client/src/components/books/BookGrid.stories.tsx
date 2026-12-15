@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
+import { expect } from "storybook/test";
 import BookGrid from "./BookGrid";
+import { EMBLEM_PATHS } from "./clothCovers";
 
 const meta: Meta<typeof BookGrid> = {
   component: BookGrid,
@@ -25,6 +27,7 @@ export const Primary: Story = {
         author: "Author One",
         genre: "Fantasy",
         readStatus: "read",
+        emblem: null,
       },
       {
         id: 2,
@@ -32,8 +35,14 @@ export const Primary: Story = {
         author: "Author Two",
         genre: "Horror",
         readStatus: "want to read",
+        emblem: "teacup",
       },
     ],
+  },
+  play: async ({ canvasElement }) => {
+    const drawings = canvasElement.querySelectorAll("svg path");
+    await expect(drawings[0]).toHaveAttribute("d", EMBLEM_PATHS.flame);
+    await expect(drawings[1]).toHaveAttribute("d", EMBLEM_PATHS.teacup);
   },
 };
 

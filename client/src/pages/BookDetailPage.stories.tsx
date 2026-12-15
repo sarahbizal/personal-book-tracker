@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import { AuthContext } from "../components/auth/AuthContext";
+import { EMBLEM_PATHS } from "../components/books/clothCovers";
 import type { BookWithRatings, Rating, ReadStatus } from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 
@@ -31,6 +32,7 @@ function fakeServer({
     author: "Frank Herbert",
     genre: "Sci-fi",
     readStatus,
+    emblem: null,
     ratings: startingRatings,
   };
 
@@ -110,7 +112,7 @@ export default meta;
 type Story = StoryObj<PageArgs>;
 
 export const EditBook: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit book" }),
     );
@@ -118,11 +120,16 @@ export const EditBook: Story = {
     const title = dialog.getByLabelText("Title");
     await userEvent.clear(title);
     await userEvent.type(title, "Dune Messiah");
+    await userEvent.click(dialog.getByRole("radio", { name: "skull" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
 
     await expect(
       await canvas.findByRole("heading", { name: "Dune Messiah" }),
     ).toBeVisible();
+    //The cover is hidden from screen readers, so there's no role or label to find it by
+    await expect(
+      canvasElement.querySelector("article svg path"),
+    ).toHaveAttribute("d", EMBLEM_PATHS.skull);
     await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
   },
 };

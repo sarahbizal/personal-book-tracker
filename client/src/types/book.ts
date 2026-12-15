@@ -2,12 +2,32 @@ export const READ_STATUSES = ["want to read", "reading", "read"] as const;
 
 export type ReadStatus = (typeof READ_STATUSES)[number];
 
+//The same names as the server's emblem list in app.ts
+export const EMBLEMS = [
+  "leaf",
+  "flame",
+  "moon",
+  "tower",
+  "sun",
+  "slipper",
+  "coil",
+  "skull",
+  "sword",
+  "rose",
+  "spaceship",
+  "teacup",
+] as const;
+
+export type Emblem = (typeof EMBLEMS)[number];
+
 export interface Book {
   id: number;
   title: string;
   author: string;
   genre: string;
   readStatus: ReadStatus;
+  //null means the cover picks one
+  emblem: Emblem | null;
 }
 
 //bookReviewText is always null for viewers. Only the admin gets the real text
@@ -46,6 +66,7 @@ export interface BookFormValues {
   author: string;
   genre: string;
   readStatus: ReadStatus;
+  emblem: Emblem | null;
 }
 
 export interface RatingFormValues {

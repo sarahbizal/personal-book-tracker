@@ -8,6 +8,7 @@ const unchanged = {
   author: "Frank Herbert",
   genre: "Sci-fi",
   readStatus: "read" as const,
+  emblem: null,
 };
 
 const meta: Meta<typeof EditBookForm> = {
@@ -35,5 +36,22 @@ export const FixTypo: Story = {
       ...unchanged,
       title: "Dune Messiah",
     });
+  },
+};
+
+export const KeepsThenClearsEmblem: Story = {
+  args: { book: { id: 1, ...unchanged, emblem: "skull" } },
+  play: async ({ args, canvas, userEvent }) => {
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    await expect(canvas.getByRole("radio", { name: "skull" })).toBeChecked();
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...unchanged,
+      emblem: "skull",
+    });
+
+    await userEvent.click(canvas.getByRole("radio", { name: "Surprise me" }));
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(unchanged);
   },
 };

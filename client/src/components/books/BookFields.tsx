@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { BookFormValues, ReadStatus } from "../../types/book";
+import EmblemPicker from "./EmblemPicker";
 
 interface BookFieldsProps {
   values: BookFormValues;
@@ -64,6 +65,10 @@ function BookFields({ values, genres, onChange }: BookFieldsProps) {
           </select>
         </label>
       </div>
+      <EmblemPicker
+        value={values.emblem}
+        onChange={(emblem) => onChange({ ...values, emblem })}
+      />
     </fieldset>
   );
 }
