@@ -1,9 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import primaryBookCover from "../../assets/primary-book-cover.jpg";
 import BookCard from "./BookCard";
 
 const meta: Meta<typeof BookCard> = {
   component: BookCard,
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
   args: {
     id: 1,
     title: "Title",

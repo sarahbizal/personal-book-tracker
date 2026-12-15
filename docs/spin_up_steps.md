@@ -12,7 +12,7 @@
 
 *Node/Express Steps*
 
-1. Run `npx tsx src/index.ts` to compile and test the server
+1. Run `npx tsx watch src/index.ts` to compile and test the server
 
 
 *Client Steps*

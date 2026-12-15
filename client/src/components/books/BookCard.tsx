@@ -1,7 +1,7 @@
+import { Link } from "react-router";
 import placeholderCover from "../../assets/placeholder-cover.jpg";
 
 interface BookCardProps {
-  //Not used yet. For linking the card to its detail page
   id: number;
   title: string;
   author: string;
@@ -11,6 +11,7 @@ interface BookCardProps {
 }
 
 function BookCard({
+  id,
   title,
   author,
   genre,
@@ -18,17 +19,18 @@ function BookCard({
   coverImageUrl,
 }: BookCardProps) {
   return (
-    <div>
+    <Link to={`/books/${id}`}>
+      {/* Empty alt because the title is right below, and the link would read it twice */}
       <img
         src={coverImageUrl ?? placeholderCover}
-        alt={title}
+        alt=""
         style={{ width: "150px", height: "auto" }}
       />
       <h3>{title}</h3>
       <p>{author}</p>
       <p>{genre}</p>
       <p>{readStatus}</p>
-    </div>
+    </Link>
   );
 }
 

@@ -1,0 +1,56 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+import BookDetail from "./BookDetail";
+
+const book = {
+  id: 1,
+  title: "Title",
+  author: "Author",
+  genre: "Fantasy",
+  readStatus: "read" as const,
+  coverImageUrl: null,
+};
+
+const meta: Meta<typeof BookDetail> = {
+  component: BookDetail,
+};
+export default meta;
+
+type Story = StoryObj<typeof BookDetail>;
+
+export const WithRatings: Story = {
+  args: {
+    book: {
+      ...book,
+      ratings: [
+        {
+          id: 2,
+          rating: 5,
+          dateFinished: "2025-06-15",
+          bookReviewText: "Even better the second time",
+        },
+        { id: 1, rating: 4, dateFinished: null, bookReviewText: null },
+        //What a viewer gets for a rating that only has a review
+        { id: 3, rating: null, dateFinished: null, bookReviewText: null },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [reread, undated, reviewOnly] = canvas.getAllByRole("listitem");
+    await expect(reread).toHaveTextContent("5 out of 5");
+    //The day must not shift back one in time zones behind UTC
+    await expect(reread).toHaveTextContent(/Finished .*15/);
+    await expect(reread).toHaveTextContent("Even better the second time");
+    await expect(undated).toHaveTextContent(/^4 out of 5$/);
+    await expect(reviewOnly).toHaveTextContent("No stars or finish date");
+  },
+};
+
+export const NoRatings: Story = {
+  args: {
+    book: { ...book, ratings: [] },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No ratings yet")).toBeVisible();
+  },
+};

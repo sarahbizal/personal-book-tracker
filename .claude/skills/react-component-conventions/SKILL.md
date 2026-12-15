@@ -15,11 +15,11 @@ Follow these rules for every component in `client/src/components` and `client/sr
 4. **Pass props to children explicitly.** Write each prop by name (`<GenreItem name={item} isSelected={...} onClick={...} />`). Do not spread (`{...props}`).
 5. **Parents name props for their own level.** A parent declares the props it needs in its own terms and maps them onto the child. For example, `GenreList` takes `items` and passes each one to `GenreItem` as `name`. A parent never imports a child's types.
 6. **Function declaration and default export.** Use `function Name(...) { ... }` (not an arrow const), then a blank line, then `export default Name;` at the bottom of the file.
-7. **Leave out empty interfaces.** A component with no props has no interface and an empty parameter list, and it still returns JSX. See `client/src/pages/BookDetailPage.tsx`:
+7. **Leave out empty interfaces.** A component with no props has no interface and an empty parameter list, and it still returns JSX. See `client/src/pages/BookTubePage.tsx`:
 
    ```tsx
-   function BookDetailPage() {
-     return <div>Book Detail Page</div>;
+   function BookTubePage() {
+     return <div>BookTube Page</div>;
    }
    ```
 
