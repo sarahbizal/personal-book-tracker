@@ -6,7 +6,6 @@ import { useAdminAction } from "../components/auth/useAdminAction";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
-import Button from "../components/layout/Button";
 import Modal from "../components/layout/Modal";
 import type {
   Book,
@@ -147,25 +146,16 @@ function BookLoader({ id }: BookLoaderProps) {
   }
   return (
     <>
-      {isAdmin && (
-        //Disabled while saving, so an earlier save can't close a newly opened form
-        <Button
-          variant="primary"
-          opensDialog
-          isDisabled={isSaving}
-          onClick={handleOpenEdit}
-        >
-          Edit book
-        </Button>
-      )}
       {/* With a book already showing, only the reload after a save can fail */}
       {error && (
         <p role="alert">
           Saved, but couldn't reload the book. Refresh to see the latest.
         </p>
       )}
+      {/* Editing is disabled while saving, so an earlier save can't close a newly opened form */}
       <BookDetail
         book={book}
+        onEditBook={isAdmin ? handleOpenEdit : undefined}
         onEditRating={isAdmin ? setEditingRating : undefined}
         isEditDisabled={isSaving}
       />
@@ -203,8 +193,10 @@ function BookDetailPage() {
   const { id = "" } = useParams();
 
   return (
-    <main>
-      <Link to="/">Back to all books</Link>
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-[5%] py-10">
+      <Link to="/" className="self-start underline underline-offset-4">
+        Back to all books
+      </Link>
       {/* The key resets the state for each book, so one book's data or error never shows under another */}
       <BookLoader key={id} id={id} />
     </main>
