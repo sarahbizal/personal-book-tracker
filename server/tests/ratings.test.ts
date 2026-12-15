@@ -12,8 +12,6 @@ beforeAll(async () => {
     author: "Ernest Hemmingway",
     genre: "Adventure",
     readStatus: "want to read",
-    coverImageUrl:
-      "https://en.wikipedia.org/wiki/File:Moby-Dick_FE_title_page.jpg",
   };
 
   const books = await admin.get("/api/v1/books");

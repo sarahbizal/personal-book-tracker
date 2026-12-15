@@ -30,13 +30,6 @@
                   "kind": "scalar"
                 }
               },
-              "coverImageUrl": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "genre": {
                 "nullable": false,
                 "type": {
@@ -87,9 +80,6 @@
               "fields": {
                 "author": {
                   "column": "author"
-                },
-                "coverImageUrl": {
-                  "column": "cover_image_url"
                 },
                 "genre": {
                   "column": "genre"
@@ -259,11 +249,6 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "cover_image_url": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "genre": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -423,7 +408,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e38cb7bc8f8faf96bfebfb9669f5ae73fcb2dae953246d4d76e436b6b660cc47"
+    "storageHash": "647dce4f3b3d7d8212e98dc0f903a8dcaa48976d0d3a8730afe831848d4c87ea"
   },
   "capabilities": {
     "postgres": {

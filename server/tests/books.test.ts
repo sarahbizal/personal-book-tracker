@@ -742,8 +742,6 @@ describe("POST /books", () => {
       author: "Ernest Hemmingway",
       genre: "Adventure",
       readStatus: "read",
-      coverImageUrl:
-        "https://en.wikipedia.org/wiki/File:Moby-Dick_FE_title_page.jpg",
     };
     const book = await admin.post("/api/v1/books").send(data);
     expect(book.status).toBe(201);
@@ -752,7 +750,6 @@ describe("POST /books", () => {
     expect(book.body.author).toBe(data.author);
     expect(book.body.genre).toBe(data.genre);
     expect(book.body.readStatus).toBe(data.readStatus);
-    expect(book.body.coverImageUrl).toBe(data.coverImageUrl);
   });
 });
 
@@ -763,8 +760,6 @@ describe("PATCH /books/:id", () => {
     author: "Ernest Hemmingway",
     genre: "Adventure",
     readStatus: "want to read",
-    coverImageUrl:
-      "https://en.wikipedia.org/wiki/File:Moby-Dick_FE_title_page.jpg",
   };
 
   beforeAll(async () => {
@@ -801,8 +796,6 @@ describe("PATCH /books/:id", () => {
       author: "Bram Stoker",
       genre: "Gothic Horror",
       readStatus: "read",
-      coverImageUrl:
-        "https://en.wikipedia.org/wiki/File:Dracula-First-Edition-1897.jpg",
     };
 
     const modifiedBook = await admin
@@ -813,7 +806,6 @@ describe("PATCH /books/:id", () => {
     expect(modifiedBook.body.author).toBe(updateData.author);
     expect(modifiedBook.body.genre).toBe(updateData.genre);
     expect(modifiedBook.body.readStatus).toBe(updateData.readStatus);
-    expect(modifiedBook.body.coverImageUrl).toBe(updateData.coverImageUrl);
   });
 });
 
@@ -943,8 +935,6 @@ describe("DELETE /books/:id", () => {
     author: "Ernest Hemmingway",
     genre: "Adventure",
     readStatus: "want to read",
-    coverImageUrl:
-      "https://en.wikipedia.org/wiki/File:Moby-Dick_FE_title_page.jpg",
   };
 
   beforeAll(async () => {
@@ -1039,6 +1029,13 @@ describe("book failure cases", () => {
     expect(response.status).toBe(400);
   });
 
+  it("returns 400 when an update only has unknown fields", async () => {
+    const response = await admin
+      .patch(`/api/v1/books/${existingBookId}`)
+      .send({ notAField: "x" });
+    expect(response.status).toBe(400);
+  });
+
   it("explains an empty update in formErrors", async () => {
     const response = await admin
       .patch(`/api/v1/books/${existingBookId}`)
@@ -1053,31 +1050,11 @@ describe("book failure cases", () => {
     expect(response.status).toBe(400);
   });
 
-  it("clears the cover image url when sent as null", async () => {
-    await admin
-      .patch(`/api/v1/books/${existingBookId}`)
-      .send({ coverImageUrl: "https://example.com/cover.jpg" });
-    const response = await admin
-      .patch(`/api/v1/books/${existingBookId}`)
-      .send({ coverImageUrl: null });
-    expect(response.status).toBe(200);
-    expect(response.body.coverImageUrl).toBeNull();
-    expect(response.body.title).toBe("Frankenstein");
-  });
-
   it("returns 400 when a required field is sent as null", async () => {
     const response = await admin
       .patch(`/api/v1/books/${existingBookId}`)
       .send({ title: null });
     expect(response.status).toBe(400);
-  });
-
-  it("returns 400 when the cover image url is not http or https", async () => {
-    const response = await admin
-      .patch(`/api/v1/books/${existingBookId}`)
-      .send({ coverImageUrl: "javascript:alert(1)" });
-    expect(response.status).toBe(400);
-    expect(response.body.details.fieldErrors.coverImageUrl).toBeDefined();
   });
 
   it("returns 404 when updating a book that does not exist", async () => {
