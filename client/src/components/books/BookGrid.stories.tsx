@@ -25,7 +25,6 @@ export const Primary: Story = {
         author: "Author One",
         genre: "Fantasy",
         readStatus: "read",
-        coverImageUrl: null,
       },
       {
         id: 2,
@@ -33,7 +32,6 @@ export const Primary: Story = {
         author: "Author Two",
         genre: "Horror",
         readStatus: "want to read",
-        coverImageUrl: null,
       },
     ],
   },

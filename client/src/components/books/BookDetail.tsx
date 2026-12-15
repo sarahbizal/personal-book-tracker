@@ -1,5 +1,5 @@
-import placeholderCover from "../../assets/placeholder-cover.jpg";
 import type { BookWithRatings, Rating } from "../../types/book";
+import ClothCover from "./ClothCover";
 import RatingItem from "./RatingItem";
 
 interface BookDetailProps {
@@ -16,11 +16,9 @@ function BookDetail({
 }: BookDetailProps) {
   return (
     <article>
-      <img
-        src={book.coverImageUrl ?? placeholderCover}
-        alt=""
-        style={{ width: "150px", height: "auto" }}
-      />
+      <div className="w-60 max-w-full">
+        <ClothCover id={book.id} title={book.title} author={book.author} />
+      </div>
       <h1>{book.title}</h1>
       <p>{book.author}</p>
       <p>{book.genre}</p>
