@@ -38,6 +38,9 @@ export type NewBook = Omit<Book, "id"> & { rating?: NewRating };
 //What PATCH /books/:id takes. A rating here is always saved as a new one
 export type BookChanges = Partial<NewBook>;
 
+//What PATCH /ratings/:id takes. null clears a field, and leaving it out keeps it
+export type RatingChanges = Partial<Omit<Rating, "id">>;
+
 //What the form inputs hold. Inputs work with strings, so "" means not filled in
 export interface BookFormValues {
   title: string;
