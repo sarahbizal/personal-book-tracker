@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ApiError, fetchJson } from "../api";
 import { useAuth } from "../components/auth/AuthContext";
 import { useAdminAction } from "../components/auth/useAdminAction";
@@ -250,10 +250,16 @@ function BookLoader({ id }: BookLoaderProps) {
 
 function BookDetailPage() {
   const { id = "" } = useParams();
+  //Empty when I didn't come from the list, like from a bookmark
+  const location = useLocation();
+  const listSearch: string = location.state?.listSearch ?? "";
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-[5%] py-10">
-      <Link to="/" className="self-start underline underline-offset-4">
+      <Link
+        to={{ pathname: "/", search: listSearch }}
+        className="self-start underline underline-offset-4"
+      >
         Back to all books
       </Link>
       {/* The key resets the state for each book, so one book's data or error never shows under another */}

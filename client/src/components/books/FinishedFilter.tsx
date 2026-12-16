@@ -15,6 +15,13 @@ function FinishedFilter({
   selectedFinished,
   onSelectFinished,
 }: FinishedFilterProps) {
+  //A link can have a year I didn't finish anything in, and it still has to show as selected
+  const selectedYear = Number(selectedFinished);
+  const shownYears =
+    selectedYear && !years.includes(selectedYear)
+      ? [...years, selectedYear].sort((a, b) => b - a)
+      : years;
+
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     //"" is the Any option
     onSelectFinished(e.target.value === "" ? null : e.target.value);
@@ -30,9 +37,9 @@ function FinishedFilter({
             {range.label}
           </option>
         ))}
-        {years.length > 0 && (
+        {shownYears.length > 0 && (
           <optgroup label="Year">
-            {years.map((year) => (
+            {shownYears.map((year) => (
               <option key={year} value={String(year)}>
                 {year}
               </option>

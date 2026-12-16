@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { Emblem } from "../../types/book";
 import ClothCover from "./ClothCover";
 
@@ -19,8 +19,15 @@ function BookCard({
   readStatus,
   emblem,
 }: BookCardProps) {
+  const { search } = useLocation();
+
   return (
-    <Link to={`/books/${id}`} className="group flex flex-col gap-3">
+    <Link
+      to={`/books/${id}`}
+      //So "Back to all books" can return to the same search and filters
+      state={{ listSearch: search }}
+      className="group flex flex-col gap-3"
+    >
       <ClothCover id={id} title={title} author={author} emblem={emblem} />
       <div className="wrap-break-word">
         <h3 className="text-xl leading-tight font-medium group-hover:underline">

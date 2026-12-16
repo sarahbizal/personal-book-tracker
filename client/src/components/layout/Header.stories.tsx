@@ -14,6 +14,7 @@ const meta: Meta<typeof Header> = {
     ),
   ],
   args: {
+    currentSearch: "",
     onSearch: fn(),
     isAdmin: false,
     onLogout: fn(),

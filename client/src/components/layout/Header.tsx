@@ -4,13 +4,14 @@ import SearchBar from "../search/SearchBar";
 import Button from "./Button";
 
 interface HeaderProps {
+  currentSearch: string;
   onSearch: (title: string) => void;
   //null while the login check is still running, so neither button shows yet
   isAdmin: boolean | null;
   onLogout: () => void;
 }
 
-function Header({ onSearch, isAdmin, onLogout }: HeaderProps) {
+function Header({ currentSearch, onSearch, isAdmin, onLogout }: HeaderProps) {
   return (
     <header>
       <div className="relative isolate flex flex-col justify-center gap-5 overflow-hidden px-[5%] py-8 md:min-h-80 md:gap-7">
@@ -24,7 +25,7 @@ function Header({ onSearch, isAdmin, onLogout }: HeaderProps) {
         <div className="from-page/90 via-page/75 to-page/65 absolute inset-0 -z-10 bg-linear-to-r lg:via-page/70 lg:via-[calc(5%+34rem)] lg:to-transparent lg:to-[calc(5%+50rem)]" />
         <h1 className="text-5xl md:text-7xl">Sarah's Reading Nook</h1>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <SearchBar onSearch={onSearch} />
+          <SearchBar currentQuery={currentSearch} onSearch={onSearch} />
           {isAdmin === false && (
             <Link to="/login" className="underline underline-offset-4">
               Log in
