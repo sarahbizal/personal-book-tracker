@@ -34,6 +34,7 @@ export const SubmitBook: Story = {
       genre: "Fantasy",
       readStatus: "read",
       emblem: null,
+      synopsis: null,
       rating: { dateFinished: todayLocal() },
     });
   },
@@ -76,6 +77,10 @@ export const SubmitWithRating: Story = {
     await userEvent.type(date, "2026-11-30");
     await userEvent.click(canvas.getByRole("radio", { name: "spaceship" }));
     await userEvent.type(
+      canvas.getByLabelText("Synopsis (optional)"),
+      "  A desert planet{enter}and its spice ",
+    );
+    await userEvent.type(
       canvas.getByLabelText("Review (optional)"),
       "  Loved the worms ",
     );
@@ -87,6 +92,7 @@ export const SubmitWithRating: Story = {
       genre: "Sci-fi",
       readStatus: "read",
       emblem: "spaceship",
+      synopsis: "A desert planet\nand its spice",
       rating: {
         rating: 4,
         dateFinished: "2026-11-30",
@@ -114,6 +120,7 @@ export const ReadWithEmptyRating: Story = {
       genre: "Classic",
       readStatus: "read",
       emblem: null,
+      synopsis: null,
     });
   },
 };
@@ -160,6 +167,7 @@ export const RatingNotSentWhenNotRead: Story = {
       genre: "Horror",
       readStatus: "reading",
       emblem: null,
+      synopsis: null,
     });
   },
 };

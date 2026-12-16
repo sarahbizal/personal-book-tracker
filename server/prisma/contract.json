@@ -58,6 +58,13 @@
                   "kind": "scalar"
                 }
               },
+              "synopsis": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -99,6 +106,9 @@
                 },
                 "readStatus": {
                   "column": "read_status"
+                },
+                "synopsis": {
+                  "column": "synopsis"
                 },
                 "title": {
                   "column": "title"
@@ -287,6 +297,11 @@
                   },
                   "nullable": false
                 },
+                "synopsis": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -423,7 +438,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1437ccb2914da3c1ecaf4ff6ecb2b1d0406d58daa2af1b5dd6543230e2be3ab2"
+    "storageHash": "517ce216a6b97727228793dad3d7f639dc07a6d45c48d104c479f3fe70a82852"
   },
   "capabilities": {
     "postgres": {

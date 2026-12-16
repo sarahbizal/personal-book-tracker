@@ -13,6 +13,7 @@ export function toBookBody(values: BookFormValues): Omit<NewBook, "rating"> {
     genre: values.genre.trim(),
     readStatus: values.readStatus,
     emblem: values.emblem,
+    synopsis: values.synopsis.trim() || null,
   };
 }
 

@@ -141,6 +141,7 @@ const bookCreateSchema = z.object({
   genre: requiredText,
   readStatus: readStatus.exactOptional(),
   emblem: emblem.exactOptional(),
+  synopsis: z.string().nullable().exactOptional(),
   rating: newRatingFields.exactOptional(),
 });
 
@@ -151,6 +152,7 @@ const bookUpdateSchema = z
     genre: requiredText.exactOptional(),
     readStatus: readStatus.exactOptional(),
     emblem: emblem.exactOptional(),
+    synopsis: z.string().nullable().exactOptional(),
     //Always adds a new rating. PATCH /ratings/:id edits an existing one
     rating: newRatingFields.exactOptional(),
   })

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import BookDetail from "./BookDetail";
 
 const book = {
@@ -9,6 +9,7 @@ const book = {
   genre: "Fantasy",
   readStatus: "read" as const,
   emblem: null,
+  synopsis: null,
 };
 
 const meta: Meta<typeof BookDetail> = {
@@ -81,5 +82,36 @@ export const NoRatings: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No ratings yet")).toBeVisible();
+  },
+};
+
+export const WithSynopsis: Story = {
+  args: {
+    book: {
+      ...book,
+      synopsis: "A hobbit leaves home.\n\nThere's a dragon.",
+      ratings: [],
+    },
+    onEditBook: fn(),
+    onAddRating: fn(),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/There's a dragon/)).toBeVisible();
+    const headings = canvas.getAllByRole("heading", { level: 2 });
+    await expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Synopsis",
+      "Ratings",
+    ]);
+  },
+};
+
+export const NoSynopsis: Story = {
+  args: {
+    book: { ...book, ratings: [] },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole("heading", { name: "Synopsis" }),
+    ).not.toBeInTheDocument();
   },
 };

@@ -28,6 +28,7 @@ export interface Book {
   readStatus: ReadStatus;
   //null means the cover picks one
   emblem: Emblem | null;
+  synopsis: string | null;
 }
 
 //bookReviewText is always null for viewers. Only the admin gets the real text
@@ -67,6 +68,7 @@ export interface BookFormValues {
   genre: string;
   readStatus: ReadStatus;
   emblem: Emblem | null;
+  synopsis: string;
 }
 
 export interface RatingFormValues {

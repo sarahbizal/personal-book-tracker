@@ -19,6 +19,7 @@ function EditBookForm({ book, genres, onSubmit, onCancel }: EditBookFormProps) {
     genre: book.genre,
     readStatus: book.readStatus,
     emblem: book.emblem,
+    synopsis: book.synopsis ?? "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
