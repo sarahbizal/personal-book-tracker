@@ -10,6 +10,7 @@ model Books {
   emblem        String?
   synopsis      String?
   ratings       Ratings[]
+  bookTags      BookTags[]
 
   @@check(expression: "(read_status = ANY (ARRAY['want to read'::text, 'reading'::text, 'read'::text]))", map: "books_read_status_check")
   @@map("books")
@@ -25,6 +26,27 @@ model Ratings {
 
   @@check(expression: "((rating >= 1) AND (rating <= 5))", map: "ratings_rating_check")
   @@map("ratings")
+}
+
+model Tags {
+  id       Int        @id(map: "tags_pkey") @default(autoincrement())
+  type     String
+  name     String
+  bookTags BookTags[]
+
+  @@unique([type, name], map: "tags_type_name_key")
+  @@check(expression: "(type = ANY (ARRAY['season'::text, 'trope'::text, 'mood'::text, 'author identity'::text]))", map: "tags_type_check")
+  @@map("tags")
+}
+
+model BookTags {
+  bookId Int   @map("book_id")
+  tagId  Int   @map("tag_id")
+  book   Books @relation(fields: [bookId], references: [id], onDelete: Cascade, map: "book_tags_book_id_fkey", index: false)
+  tag    Tags  @relation(fields: [tagId], references: [id], onDelete: Cascade, map: "book_tags_tag_id_fkey")
+
+  @@id([bookId, tagId], map: "book_tags_pkey")
+  @@map("book_tags")
 }
 
 model Sessions {

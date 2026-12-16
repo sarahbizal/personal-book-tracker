@@ -1,0 +1,245 @@
+[
+  {
+    "id": "table.book_tags",
+    "label": "Create table \"book_tags\"",
+    "summary": "Creates table \"book_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "book_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"book_tags\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"book_tags\"",
+        "sql": "CREATE TABLE \"public\".\"book_tags\" (\n  \"book_id\" int4 NOT NULL,\n  \"tag_id\" int4 NOT NULL,\n  CONSTRAINT \"book_tags_pkey\" PRIMARY KEY (\"book_id\", \"tag_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"book_tags\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.tags",
+    "label": "Create table \"tags\"",
+    "summary": "Creates table \"tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"tags\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"tags\"",
+        "sql": "CREATE TABLE \"public\".\"tags\" (\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"type\" text NOT NULL,\n  CONSTRAINT \"tags_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"tags_type_check\" CHECK ((type = ANY (ARRAY['season'::text, 'trope'::text, 'mood'::text, 'author identity'::text])))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"tags\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.tags.tags_type_name_key",
+    "label": "Add unique constraint on \"tags\" (type, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "tags_type_name_key",
+        "table": "tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tags_type_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tags_type_name_key",
+          "public",
+          "\"public\".\"tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"tags_type_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"tags\" ADD CONSTRAINT \"tags_type_name_key\" UNIQUE (\"type\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"tags_type_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tags_type_name_key",
+          "public",
+          "\"public\".\"tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.book_tags.book_tags_tag_id_idx_94b47830",
+    "label": "Create index \"book_tags_tag_id_idx_94b47830\" on \"book_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "book_tags_tag_id_idx_94b47830",
+        "table": "book_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"book_tags_tag_id_idx_94b47830\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"book_tags_tag_id_idx_94b47830\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"book_tags_tag_id_idx_94b47830\"",
+        "sql": "CREATE INDEX \"book_tags_tag_id_idx_94b47830\" ON \"public\".\"book_tags\" (\"tag_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"book_tags_tag_id_idx_94b47830\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"book_tags_tag_id_idx_94b47830\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.book_tags.book_tags_book_id_fkey",
+    "label": "Add foreign key \"book_tags_book_id_fkey\" on \"book_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "book_tags_book_id_fkey",
+        "table": "book_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"book_tags_book_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "book_tags_book_id_fkey",
+          "public",
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"book_tags_book_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"book_tags\"\nADD CONSTRAINT \"book_tags_book_id_fkey\"\nFOREIGN KEY (\"book_id\")\nREFERENCES \"public\".\"books\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"book_tags_book_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "book_tags_book_id_fkey",
+          "public",
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.book_tags.book_tags_tag_id_fkey",
+    "label": "Add foreign key \"book_tags_tag_id_fkey\" on \"book_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "book_tags_tag_id_fkey",
+        "table": "book_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"book_tags_tag_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "book_tags_tag_id_fkey",
+          "public",
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"book_tags_tag_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"book_tags\"\nADD CONSTRAINT \"book_tags_tag_id_fkey\"\nFOREIGN KEY (\"tag_id\")\nREFERENCES \"public\".\"tags\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"book_tags_tag_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "book_tags_tag_id_fkey",
+          "public",
+          "\"public\".\"book_tags\""
+        ]
+      }
+    ]
+  }
+]

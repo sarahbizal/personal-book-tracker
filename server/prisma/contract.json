@@ -4,6 +4,10 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
+    "book_tags": {
+      "model": "BookTags",
+      "namespace": "public"
+    },
     "books": {
       "model": "Books",
       "namespace": "public"
@@ -15,12 +19,80 @@
     "sessions": {
       "model": "Sessions",
       "namespace": "public"
+    },
+    "tags": {
+      "model": "Tags",
+      "namespace": "public"
     }
   },
   "domain": {
     "namespaces": {
       "public": {
         "models": {
+          "BookTags": {
+            "fields": {
+              "bookId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "tagId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "book": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "bookId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Books",
+                  "namespace": "public"
+                }
+              },
+              "tag": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "tagId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Tags",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bookId": {
+                  "column": "book_id"
+                },
+                "tagId": {
+                  "column": "tag_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "book_tags"
+            }
+          },
           "Books": {
             "fields": {
               "author": {
@@ -74,6 +146,21 @@
               }
             },
             "relations": {
+              "bookTags": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "bookId"
+                  ]
+                },
+                "to": {
+                  "model": "BookTags",
+                  "namespace": "public"
+                }
+              },
               "ratings": {
                 "cardinality": "1:N",
                 "on": {
@@ -246,6 +333,63 @@
               "namespaceId": "public",
               "table": "sessions"
             }
+          },
+          "Tags": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "bookTags": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "tagId"
+                  ]
+                },
+                "to": {
+                  "model": "BookTags",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "type": {
+                  "column": "type"
+                }
+              },
+              "namespaceId": "public",
+              "table": "tags"
+            }
           }
         }
       }
@@ -256,6 +400,79 @@
       "public": {
         "entries": {
           "table": {
+            "book_tags": {
+              "columns": {
+                "book_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "tag_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "name": "book_tags_book_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "book_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "book_tags"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "books"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "book_tags_tag_id_idx_94b47830"
+                  },
+                  "name": "book_tags_tag_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "tag_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "book_tags"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "tags"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "tag_id"
+                  ],
+                  "name": "book_tags_tag_id_idx_94b47830",
+                  "prefix": "book_tags_tag_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "book_id",
+                  "tag_id"
+                ],
+                "name": "book_tags_pkey"
+              },
+              "uniques": []
+            },
             "books": {
               "checks": [
                 {
@@ -431,6 +648,52 @@
                   ]
                 }
               ]
+            },
+            "tags": {
+              "checks": [
+                {
+                  "expression": "(type = ANY (ARRAY['season'::text, 'trope'::text, 'mood'::text, 'author identity'::text]))",
+                  "name": "tags_type_check"
+                }
+              ],
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "tags_pkey"
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "type",
+                    "name"
+                  ],
+                  "name": "tags_type_name_key"
+                }
+              ]
             }
           }
         },
@@ -438,7 +701,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "517ce216a6b97727228793dad3d7f639dc07a6d45c48d104c479f3fe70a82852"
+    "storageHash": "02f2cfbfb45e1a33406f9169bfe6d8b00be75bb51ab04875d00446d3ab712358"
   },
   "capabilities": {
     "postgres": {

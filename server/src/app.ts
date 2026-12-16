@@ -135,6 +135,26 @@ const newRatingFields = ratingFields.refine(hasRatingValue, {
   message: "At least one field is required",
 });
 
+//Postgres rejects NUL bytes in text, which would otherwise be a 500
+const tagName = requiredText
+  .max(50)
+  .regex(/^[^\0]*$/, "Invalid character");
+
+//The types also have to match the check on the tags table
+const tag = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("season"),
+    name: z.enum(["spring", "summer", "fall", "winter"]),
+  }),
+  z.object({
+    type: z.literal("author identity"),
+    name: z.enum(["female", "male", "nonbinary", "LGBTQ+", "BIPOC"]),
+  }),
+  z.object({ type: z.literal("trope"), name: tagName }),
+  z.object({ type: z.literal("mood"), name: tagName }),
+]);
+const tags = z.array(tag).max(50);
+
 const bookCreateSchema = z.object({
   title: requiredText,
   author: requiredText,
@@ -142,6 +162,7 @@ const bookCreateSchema = z.object({
   readStatus: readStatus.exactOptional(),
   emblem: emblem.exactOptional(),
   synopsis: z.string().nullable().exactOptional(),
+  tags: tags.exactOptional(),
   rating: newRatingFields.exactOptional(),
 });
 
@@ -153,6 +174,8 @@ const bookUpdateSchema = z
     readStatus: readStatus.exactOptional(),
     emblem: emblem.exactOptional(),
     synopsis: z.string().nullable().exactOptional(),
+    //Replaces all of the book's tags, so [] clears them
+    tags: tags.exactOptional(),
     //Always adds a new rating. PATCH /ratings/:id edits an existing one
     rating: newRatingFields.exactOptional(),
   })
@@ -230,6 +253,48 @@ async function matchExistingGenre(genre: string, excludeBookId?: number) {
   }
   const existing = await query.first();
   return existing?.genre ?? genre;
+}
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+//Reuses an existing tag's spelling, like matchExistingGenre. If no other book
+//uses the tag, the new spelling wins so a typo in the capitalization can be fixed
+async function findOrCreateTag(
+  tx: Transaction,
+  bookId: number,
+  { type, name }: z.infer<typeof tag>,
+) {
+  const existing = await tx.orm.public.Tags.where({ type })
+    .where((row) => row.name.ilike(escapeLike(name)))
+    .first();
+  if (!existing) {
+    return tx.orm.public.Tags.create({ type, name });
+  }
+  if (existing.name !== name) {
+    const otherUse = await tx.orm.public.BookTags.where({ tagId: existing.id })
+      .where((link) => link.bookId.neq(bookId))
+      .first();
+    if (!otherUse) {
+      await tx.orm.public.Tags.where({ id: existing.id }).update({ name });
+    }
+  }
+  return existing;
+}
+
+async function replaceTags(
+  tx: Transaction,
+  bookId: number,
+  newTags: z.infer<typeof tags>,
+) {
+  //A Set because "Cozy" and "cozy" in one request are the same tag
+  const tagIds = new Set<number>();
+  for (const newTag of newTags) {
+    tagIds.add((await findOrCreateTag(tx, bookId, newTag)).id);
+  }
+  await tx.orm.public.BookTags.where({ bookId }).deleteAndCount();
+  for (const tagId of tagIds) {
+    await tx.orm.public.BookTags.create({ bookId, tagId });
+  }
 }
 
 function hideReviewText<T extends { bookReviewText: string | null }>(
@@ -327,12 +392,17 @@ api.get("/books/:id", async (req: Request, res: Response) => {
     res.status(404).json({ error: `Book ${id.data} not found` });
     return;
   }
+  const bookTags = await db.orm.public.Tags.where((tag) =>
+    tag.bookTags.some((link) => link.bookId.eq(id.data)),
+  )
+    .orderBy([(tag) => tag.type.asc(), (tag) => tag.name.asc()])
+    .all();
   res.set("Cache-Control", "private, no-store");
-  res.json(
-    req.isAdmin
-      ? book
-      : { ...book, ratings: book.ratings.map(hideReviewText) },
-  );
+  res.json({
+    ...book,
+    ratings: req.isAdmin ? book.ratings : book.ratings.map(hideReviewText),
+    tags: bookTags,
+  });
 });
 
 api.get("/genres", async (_req: Request, res: Response) => {
@@ -341,6 +411,14 @@ api.get("/genres", async (_req: Request, res: Response) => {
     .orderBy((book) => book.genre.asc())
     .all();
   res.json(rows.map((row) => row.genre));
+});
+
+//Only tags a book is using, so a typo is gone from the suggestions once it's fixed
+api.get("/tags", async (_req: Request, res: Response) => {
+  const rows = await db.orm.public.Tags.where((tag) => tag.bookTags.some())
+    .orderBy([(tag) => tag.type.asc(), (tag) => tag.name.asc()])
+    .all();
+  res.json(rows);
 });
 
 api.get("/finished-years", async (_req: Request, res: Response) => {
@@ -359,7 +437,7 @@ api.post("/books", async (req: Request, res: Response) => {
     return;
   }
 
-  const { rating, ...book } = body.data;
+  const { rating, tags: newTags, ...book } = body.data;
   const genre = await matchExistingGenre(book.genre);
   //Every query in here goes through tx. A db.orm query would run outside the transaction and not roll back
   const newBook = await db.transaction(async (tx) => {
@@ -371,6 +449,9 @@ api.post("/books", async (req: Request, res: Response) => {
         bookId: created.id,
         dateFinished: toPlainDate(dateFinished),
       });
+    }
+    if (newTags) {
+      await replaceTags(tx, created.id, newTags);
     }
     return created;
   });
@@ -410,13 +491,13 @@ api.patch("/books/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  const { rating, ...fields } = body.data;
+  const { rating, tags: newTags, ...fields } = body.data;
   const changes = fields.genre
     ? { ...fields, genre: await matchExistingGenre(fields.genre, id.data) }
     : fields;
   const editBook = await db.transaction(async (tx) => {
     const bookQuery = tx.orm.public.Books.where({ id: id.data });
-    //A rating-only body has nothing to update
+    //A body with only a rating or tags has nothing to update
     const book =
       Object.keys(changes).length > 0
         ? await bookQuery.update(changes)
@@ -428,6 +509,9 @@ api.patch("/books/:id", async (req: Request, res: Response) => {
         bookId: book.id,
         dateFinished: toPlainDate(dateFinished),
       });
+    }
+    if (book && newTags) {
+      await replaceTags(tx, book.id, newTags);
     }
     return book;
   });
