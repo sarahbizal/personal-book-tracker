@@ -33,7 +33,7 @@ function BookLoader({ id }: BookLoaderProps) {
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  //Goes up after a save, which reruns the effects that load the book and genres
+  //Goes up after a save or delete, which reruns the effects that load the book and genres
   const [saveCount, setSaveCount] = useState(0);
 
   useEffect(() => {
@@ -154,6 +154,29 @@ function BookLoader({ id }: BookLoaderProps) {
     },
   );
 
+  const handleDeleteRating = adminAction(async (ratingId: number) => {
+    setIsSaving(true);
+    try {
+      try {
+        await fetchJson<Rating>(`/ratings/${ratingId}`, { method: "DELETE" });
+      } catch (err) {
+        //Already deleted, like in another tab
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      setBook(
+        (prev) =>
+          prev && {
+            ...prev,
+            ratings: prev.ratings.filter((rating) => rating.id !== ratingId),
+          },
+      );
+      setEditingRating(null);
+      setSaveCount((prev) => prev + 1);
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
   if (!book) {
     return error ? (
       <ErrorMessage>{error}</ErrorMessage>
@@ -163,10 +186,10 @@ function BookLoader({ id }: BookLoaderProps) {
   }
   return (
     <>
-      {/* With a book already showing, only the reload after a save can fail */}
+      {/* With a book already showing, only the reload after a change can fail */}
       {error && (
         <ErrorMessage>
-          Saved, but couldn't reload the book. Refresh to see the latest.
+          That worked, but couldn't reload the book. Refresh to see the latest.
         </ErrorMessage>
       )}
       {/* Editing is disabled while saving, so an earlier save can't close a newly opened form */}
@@ -209,6 +232,7 @@ function BookLoader({ id }: BookLoaderProps) {
           <EditRatingForm
             rating={editingRating}
             onSubmit={(changes) => handleSaveRating(editingRating.id, changes)}
+            onDelete={() => handleDeleteRating(editingRating.id)}
             onCancel={handleCloseEditRating}
           />
         )}

@@ -12,17 +12,19 @@ interface PageArgs {
   readStatus: ReadStatus;
   ratings: Rating[];
   patchFails: boolean;
+  deleteResult: "works" | "fails" | "already gone";
   reloadAfterSave: "works" | "fails" | "never finishes";
 }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
-//Stands in for the server. Only book 1 exists, and a PATCH changes what the next GET sends
+//Stands in for the server. Only book 1 exists, and a PATCH or DELETE changes what the next GET sends
 function fakeServer({
   readStatus,
   ratings: startingRatings,
   patchFails,
+  deleteResult,
   reloadAfterSave,
 }: PageArgs) {
   let isSaved = false;
@@ -40,6 +42,22 @@ function fakeServer({
     const url = String(input);
     if (url.endsWith("/genres")) return json(["Sci-fi"]);
     const ratingId = Number(url.match(/\/ratings\/(\d+)$/)?.[1]);
+    if (ratingId && init?.method === "DELETE") {
+      if (deleteResult === "fails") {
+        return json({ error: "Something went wrong" }, 500);
+      }
+      if (deleteResult === "already gone") {
+        isSaved = true;
+        return json({ error: `Rating ${ratingId} not found` }, 404);
+      }
+      const deleted = book.ratings.find((rating) => rating.id === ratingId);
+      book = {
+        ...book,
+        ratings: book.ratings.filter((rating) => rating.id !== ratingId),
+      };
+      isSaved = true;
+      return json(deleted);
+    }
     if (ratingId) {
       const changes = JSON.parse(String(init?.body));
       book = {
@@ -85,6 +103,7 @@ const meta: Meta<PageArgs> = {
     readStatus: "read",
     ratings: [],
     patchFails: false,
+    deleteResult: "works",
     reloadAfterSave: "works",
   },
   beforeEach: ({ args }) => {
@@ -179,7 +198,7 @@ export const ReloadFailsAfterSave: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
 
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "Saved, but couldn't reload the book",
+      "That worked, but couldn't reload the book",
     );
     await expect(
       canvas.getByRole("heading", { name: "Dune Messiah" }),
@@ -278,6 +297,96 @@ export const ChangedDateReordersRatings: Story = {
         "3 out of 5",
       ),
     );
+  },
+};
+
+//The reload never finishes, so this only passes if the page removes the rating itself
+export const DeleteOneRating: Story = {
+  args: { ratings: twoRatings, reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /no finish date$/ }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Delete rating" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(1);
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Even better");
+    await expect(canvas.getByText("Sci-fi · read")).toBeVisible();
+  },
+};
+
+export const DeleteOnlyRating: Story = {
+  args: { ratings: twoRatings.slice(0, 1) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Edit rating/ }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Delete rating" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await expect(await canvas.findByText("No ratings yet")).toBeVisible();
+    await expect(canvas.getByText("Sci-fi · read")).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Add rating" }),
+    ).toBeVisible();
+  },
+};
+
+//Like when I deleted it in another tab. The reload never finishes, so the page has to remove it itself
+export const DeleteAlreadyGone: Story = {
+  args: {
+    ratings: twoRatings,
+    deleteResult: "already gone",
+    reloadAfterSave: "never finishes",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /no finish date$/ }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Delete rating" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Even better");
+  },
+};
+
+export const FailedDeleteKeepsRating: Story = {
+  args: { ratings: twoRatings, deleteResult: "fails" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /no finish date$/ }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Edit rating" }));
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Delete rating" }),
+    );
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Something went wrong",
+    );
+    await expect(canvas.getByText("Too much sand")).toBeInTheDocument();
   },
 };
 
