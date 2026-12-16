@@ -20,6 +20,23 @@ export const EMBLEMS = [
 
 export type Emblem = (typeof EMBLEMS)[number];
 
+//The same names as the server's season and author identity lists in app.ts
+export const SEASONS = ["spring", "summer", "fall", "winter"];
+export const AUTHOR_IDENTITIES = [
+  "female",
+  "male",
+  "nonbinary",
+  "LGBTQ+",
+  "BIPOC",
+];
+
+export type TagType = "season" | "trope" | "mood" | "author identity";
+
+export interface Tag {
+  type: TagType;
+  name: string;
+}
+
 export interface Book {
   id: number;
   title: string;
@@ -40,9 +57,10 @@ export interface Rating {
   bookReviewText: string | null;
 }
 
-//What GET /books/:id sends. GET /books leaves the ratings out
+//What GET /books/:id sends. GET /books leaves the ratings and tags out
 export interface BookWithRatings extends Book {
   ratings: Rating[];
+  tags: Tag[];
 }
 
 //The optional rating POST /books saves with the book. Leave out what I didn't fill in
@@ -53,9 +71,9 @@ export interface NewRating {
 }
 
 //What POST /books takes. The server assigns the id
-export type NewBook = Omit<Book, "id"> & { rating?: NewRating };
+export type NewBook = Omit<Book, "id"> & { rating?: NewRating; tags?: Tag[] };
 
-//What PATCH /books/:id takes. A rating here is always saved as a new one
+//What PATCH /books/:id takes. A rating here is always saved as a new one, and tags replace all the old ones
 export type BookChanges = Partial<NewBook>;
 
 //What PATCH /ratings/:id takes. null clears a field, and leaving it out keeps it
@@ -69,6 +87,13 @@ export interface BookFormValues {
   readStatus: ReadStatus;
   emblem: Emblem | null;
   synopsis: string;
+}
+
+export interface TagFormValues {
+  tags: Tag[];
+  //What's typed in the boxes but not added yet
+  trope: string;
+  mood: string;
 }
 
 export interface RatingFormValues {

@@ -4,9 +4,13 @@ import type {
   NewRating,
   Rating,
   RatingFormValues,
+  Tag,
+  TagFormValues,
 } from "./types/book";
 
-export function toBookBody(values: BookFormValues): Omit<NewBook, "rating"> {
+export function toBookBody(
+  values: BookFormValues,
+): Omit<NewBook, "rating" | "tags"> {
   return {
     title: values.title.trim(),
     author: values.author.trim(),
@@ -15,6 +19,22 @@ export function toBookBody(values: BookFormValues): Omit<NewBook, "rating"> {
     emblem: values.emblem,
     synopsis: values.synopsis.trim() || null,
   };
+}
+
+//The server ignores capitalization too, so "cozy" and "Cozy" are the same tag
+export function addTag(tags: Tag[], { type, name }: Tag): Tag[] {
+  const trimmed = name.trim();
+  const isAdded = tags.some(
+    (tag) =>
+      tag.type === type && tag.name.toLowerCase() === trimmed.toLowerCase(),
+  );
+  return !trimmed || isAdded ? tags : [...tags, { type, name: trimmed }];
+}
+
+//Includes what's still typed in the boxes, so forgetting to click Add doesn't lose it
+export function toTags({ tags, trope, mood }: TagFormValues): Tag[] {
+  const withTrope = addTag(tags, { type: "trope", name: trope });
+  return addTag(withTrope, { type: "mood", name: mood });
 }
 
 //undefined when nothing is filled in, because the server rejects an empty rating

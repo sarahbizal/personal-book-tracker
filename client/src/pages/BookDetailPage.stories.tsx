@@ -3,7 +3,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import { AuthContext } from "../components/auth/AuthContext";
 import { EMBLEM_PATHS } from "../components/books/clothCovers";
-import type { BookWithRatings, Rating, ReadStatus } from "../types/book";
+import type { BookWithRatings, Rating, ReadStatus, Tag } from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 
 interface PageArgs {
@@ -11,6 +11,7 @@ interface PageArgs {
   isAdmin: boolean;
   readStatus: ReadStatus;
   ratings: Rating[];
+  tags: Tag[];
   patchFails: boolean;
   deleteResult: "works" | "fails" | "already gone";
   reloadAfterSave: "works" | "fails" | "never finishes";
@@ -23,6 +24,7 @@ const json = (body: unknown, status = 200) =>
 function fakeServer({
   readStatus,
   ratings: startingRatings,
+  tags,
   patchFails,
   deleteResult,
   reloadAfterSave,
@@ -37,11 +39,14 @@ function fakeServer({
     emblem: null,
     synopsis: null,
     ratings: startingRatings,
+    tags,
   };
 
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith("/genres")) return json(["Sci-fi"]);
+    if (url.endsWith("/tags"))
+      return json([{ type: "trope", name: "Chosen one" }]);
     const ratingId = Number(url.match(/\/ratings\/(\d+)$/)?.[1]);
     if (ratingId && init?.method === "DELETE") {
       if (deleteResult === "fails") {
@@ -82,8 +87,8 @@ function fakeServer({
           : book.ratings,
       };
       isSaved = true;
-      //The real PATCH sends the book without its ratings. JSON drops undefined fields
-      return json({ ...book, ratings: undefined });
+      //The real PATCH sends the book without its ratings or tags. JSON drops undefined fields
+      return json({ ...book, ratings: undefined, tags: undefined });
     }
     if (isSaved && reloadAfterSave === "fails") throw new TypeError();
     if (isSaved && reloadAfterSave === "never finishes") {
@@ -103,6 +108,7 @@ const meta: Meta<PageArgs> = {
     isAdmin: true,
     readStatus: "read",
     ratings: [],
+    tags: [],
     patchFails: false,
     deleteResult: "works",
     reloadAfterSave: "works",
@@ -186,6 +192,47 @@ export const ReopenBeforeReload: Story = {
     await userEvent.click(editButton);
 
     await expect(canvas.getByLabelText("Title")).toHaveValue("Dune Messiah");
+  },
+};
+
+export const SuggestsSavedTags: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit book" }),
+    );
+    const suggestions = (label: string) =>
+      [...canvas.getByLabelText<HTMLInputElement>(label).list!.options].map(
+        (option) => option.value,
+      );
+
+    await waitFor(() => expect(suggestions("Tropes")).toEqual(["Chosen one"]));
+    await expect(suggestions("Moods")).toEqual([]);
+  },
+};
+
+//The response has no tags, so this only passes if the page keeps the ones I sent
+export const ReopenKeepsNewTags: Story = {
+  args: {
+    tags: [{ type: "mood", name: "Epic" }],
+    reloadAfterSave: "never finishes",
+  },
+  play: async ({ canvas, userEvent }) => {
+    const editButton = await canvas.findByRole("button", { name: "Edit book" });
+    await userEvent.click(editButton);
+    await userEvent.click(canvas.getByText("Tags (optional)"));
+    await userEvent.click(canvas.getByLabelText("summer"));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Epic" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("list", { name: "Tags" })).toHaveTextContent(
+      /^summer$/,
+    );
+
+    await userEvent.click(editButton);
+    await expect(canvas.getByText("· 1 chosen")).toBeVisible();
+    await expect(canvas.getByLabelText("summer")).toBeChecked();
   },
 };
 

@@ -3,6 +3,7 @@ import type { BookWithRatings, Rating } from "../../types/book";
 import Button from "../layout/Button";
 import ClothCover from "./ClothCover";
 import RatingItem from "./RatingItem";
+import TagList from "./TagList";
 
 interface BookDetailProps {
   book: BookWithRatings;
@@ -37,6 +38,7 @@ function BookDetail({
       <div className="flex min-w-0 flex-1 flex-col gap-10">
         <div className="flex flex-col items-start gap-3">
           <h1 className="max-w-full wrap-break-word">{book.title}</h1>
+          {book.tags.length > 0 && <TagList tags={book.tags} />}
           <p className="max-w-full text-xl wrap-break-word">{book.author}</p>
           <p className="text-muted max-w-full wrap-break-word">
             {book.genre} · {book.readStatus}

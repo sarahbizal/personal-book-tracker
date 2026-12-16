@@ -10,6 +10,7 @@ const book = {
   readStatus: "read" as const,
   emblem: null,
   synopsis: null,
+  tags: [],
 };
 
 const meta: Meta<typeof BookDetail> = {
@@ -44,6 +45,28 @@ export const WithRatings: Story = {
     await expect(reread).toHaveTextContent("Even better the second time");
     await expect(undated).toHaveTextContent(/^4 out of 5$/);
     await expect(reviewOnly).toHaveTextContent("No stars or finish date");
+  },
+};
+
+export const WithTags: Story = {
+  args: {
+    book: {
+      ...book,
+      ratings: [],
+      tags: [
+        { type: "author identity", name: "BIPOC" },
+        { type: "mood", name: "Cozy" },
+        { type: "season", name: "fall" },
+        { type: "trope", name: "Found family" },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const tags = canvas.getByRole("list", { name: "Tags" });
+    await expect(tags).toHaveTextContent("BIPOCCozyfallFound family");
+    //Between the title and the author
+    await expect(tags.previousElementSibling).toHaveTextContent("Title");
+    await expect(tags.nextElementSibling).toHaveTextContent("Author");
   },
 };
 

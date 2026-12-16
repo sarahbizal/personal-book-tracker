@@ -7,6 +7,10 @@ const meta: Meta<typeof AddBookForm> = {
   component: AddBookForm,
   args: {
     genres: ["Fantasy", "Mystery"],
+    tagSuggestions: [
+      { type: "trope", name: "Found family" },
+      { type: "mood", name: "Cozy" },
+    ],
     onSubmit: fn(async () => {}),
     onCancel: fn(),
   },
@@ -169,6 +173,52 @@ export const RatingNotSentWhenNotRead: Story = {
       emblem: null,
       synopsis: null,
     });
+  },
+};
+
+export const SubmitWithTags: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Title"), "Dune");
+    await userEvent.type(canvas.getByLabelText("Author"), "Frank Herbert");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Sci-fi");
+
+    await expect(canvas.getByLabelText("fall")).not.toBeVisible();
+    await userEvent.click(canvas.getByText("Tags (optional)"));
+    await userEvent.click(canvas.getByLabelText("fall"));
+    await userEvent.click(canvas.getByLabelText("winter"));
+    await userEvent.click(canvas.getByLabelText("LGBTQ+"));
+    await userEvent.click(canvas.getByLabelText("fall"));
+
+    //Enter adds the trope without submitting the form. The repeat is ignored
+    const tropes = canvas.getByRole("combobox", { name: "Tropes" });
+    await userEvent.type(tropes, " Chosen one {enter}chosen ONE{enter}");
+    await expect(tropes).toHaveValue("");
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await expect(canvas.getByText("· 3 chosen")).toBeVisible();
+
+    await userEvent.type(tropes, "Rivals");
+    await userEvent.click(canvas.getByRole("button", { name: "Add trope" }));
+    await expect(tropes).toHaveValue("");
+    await expect(tropes).toHaveFocus();
+
+    //Never added with Enter or the button
+    await userEvent.type(
+      canvas.getByRole("combobox", { name: "Moods" }),
+      "Tense",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tags: [
+          { type: "season", name: "winter" },
+          { type: "author identity", name: "LGBTQ+" },
+          { type: "trope", name: "Chosen one" },
+          { type: "trope", name: "Rivals" },
+          { type: "mood", name: "Tense" },
+        ],
+      }),
+    );
   },
 };
 

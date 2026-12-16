@@ -1,23 +1,32 @@
 import { useState } from "react";
-import { toBookBody, toNewRating } from "../../bookForm";
+import { toBookBody, toNewRating, toTags } from "../../bookForm";
 import { todayLocal } from "../../dates";
 import type {
   BookFormValues,
   NewBook,
   RatingFormValues,
+  Tag,
+  TagFormValues,
 } from "../../types/book";
 import Button from "../layout/Button";
 import ErrorMessage from "../layout/ErrorMessage";
 import BookFields from "./BookFields";
 import RatingFields from "./RatingFields";
+import TagFields from "./TagFields";
 
 interface AddBookFormProps {
   genres: string[];
+  tagSuggestions: Tag[];
   onSubmit: (book: NewBook) => Promise<void>;
   onCancel: () => void;
 }
 
-function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
+function AddBookForm({
+  genres,
+  tagSuggestions,
+  onSubmit,
+  onCancel,
+}: AddBookFormProps) {
   const [book, setBook] = useState<BookFormValues>({
     title: "",
     author: "",
@@ -25,6 +34,11 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
     readStatus: "want to read",
     emblem: null,
     synopsis: "",
+  });
+  const [tagValues, setTagValues] = useState<TagFormValues>({
+    tags: [],
+    trope: "",
+    mood: "",
   });
   const [rating, setRating] = useState<RatingFormValues>(() => ({
     stars: "",
@@ -42,10 +56,12 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
     //Rating details are hidden unless the book is read
     const newRating =
       book.readStatus === "read" ? toNewRating(rating) : undefined;
+    const tags = toTags(tagValues);
 
     try {
       await onSubmit({
         ...toBookBody(book),
+        ...(tags.length > 0 && { tags }),
         ...(newRating && { rating: newRating }),
       });
     } catch (err) {
@@ -58,6 +74,11 @@ function AddBookForm({ genres, onSubmit, onCancel }: AddBookFormProps) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-7">
       <BookFields values={book} genres={genres} onChange={setBook} />
+      <TagFields
+        values={tagValues}
+        suggestions={tagSuggestions}
+        onChange={setTagValues}
+      />
       {book.readStatus === "read" && (
         <RatingFields values={rating} onChange={setRating} />
       )}
