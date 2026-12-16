@@ -132,6 +132,50 @@ describe("GET /books", () => {
   });
 });
 
+describe("GET /books order", () => {
+  const genre = "Zorder Genre";
+  const createdIds: number[] = [];
+
+  const listedIds = async () =>
+    (await request(server).get("/api/v1/books").query({ genre })).body.map(
+      (book: any) => book.id,
+    );
+
+  //Saved out of order. The ids in the expected order are 3, 1, 2, 4, 0
+  beforeAll(async () => {
+    for (const [author, title] of [
+      ["Tamsyn Muir", "Gideon the Ninth"],
+      ["becky chambers", "A Psalm"],
+      ["Becky Chambers", "Record"],
+      ["Ann Leckie", "Provenance"],
+      ["Becky Chambers", "Record"],
+    ]) {
+      const response = await admin
+        .post("/api/v1/books")
+        .send({ author, title, genre });
+      expect(response.status).toBe(201);
+      createdIds.push(response.body.id);
+    }
+  });
+
+  afterAll(async () => {
+    for (const id of createdIds) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("sorts by author, then title, then id, and an edit doesn't move a book", async () => {
+    const expected = [3, 1, 2, 4, 0].map((index) => createdIds[index]);
+    expect(await listedIds()).toEqual(expected);
+
+    const edited = await admin
+      .patch(`/api/v1/books/${createdIds[3]}`)
+      .send({ readStatus: "read" });
+    expect(edited.status).toBe(200);
+    expect(await listedIds()).toEqual(expected);
+  });
+});
+
 describe("GET /books genre filter", () => {
   const books = {
     fantasyAlpha: { title: "Filter Alpha", genre: "Zfilter Fantasy" },
