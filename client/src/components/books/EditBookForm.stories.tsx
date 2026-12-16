@@ -11,12 +11,15 @@ const unchanged = {
   emblem: null,
   synopsis: null,
 };
+const noTags = { ...unchanged, tags: [] };
 
 const meta: Meta<typeof EditBookForm> = {
   component: EditBookForm,
   args: {
     book: { id: 1, ...unchanged },
+    tags: [],
     genres: ["Fantasy", "Sci-fi"],
+    tagSuggestions: [],
     onSubmit: fn(async () => {}),
     onCancel: fn(),
   },
@@ -34,7 +37,7 @@ export const FixTypo: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
 
     await expect(args.onSubmit).toHaveBeenCalledWith({
-      ...unchanged,
+      ...noTags,
       title: "Dune Messiah",
     });
   },
@@ -47,13 +50,13 @@ export const KeepsThenClearsEmblem: Story = {
     await expect(canvas.getByRole("radio", { name: "skull" })).toBeChecked();
     await userEvent.click(save);
     await expect(args.onSubmit).toHaveBeenLastCalledWith({
-      ...unchanged,
+      ...noTags,
       emblem: "skull",
     });
 
     await userEvent.click(canvas.getByRole("radio", { name: "Surprise me" }));
     await userEvent.click(save);
-    await expect(args.onSubmit).toHaveBeenLastCalledWith(unchanged);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(noTags);
   },
 };
 
@@ -65,12 +68,42 @@ export const KeepsThenClearsSynopsis: Story = {
     await expect(synopsis).toHaveValue("A desert planet");
     await userEvent.click(save);
     await expect(args.onSubmit).toHaveBeenLastCalledWith({
-      ...unchanged,
+      ...noTags,
       synopsis: "A desert planet",
     });
 
     await userEvent.clear(synopsis);
     await userEvent.click(save);
-    await expect(args.onSubmit).toHaveBeenLastCalledWith(unchanged);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(noTags);
+  },
+};
+
+export const KeepsThenRemovesTags: Story = {
+  args: {
+    tags: [
+      { type: "season", name: "summer" },
+      { type: "trope", name: "Chosen one" },
+    ],
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    await expect(canvas.getByText("· 2 chosen")).toBeVisible();
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...unchanged,
+      tags: args.tags,
+    });
+
+    await userEvent.click(canvas.getByText("Tags (optional)"));
+    await expect(canvas.getByLabelText("summer")).toBeChecked();
+    await userEvent.click(canvas.getByLabelText("summer"));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Remove Chosen one" }),
+    );
+    await expect(
+      canvas.getByRole("combobox", { name: "Tropes" }),
+    ).toHaveFocus();
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(noTags);
   },
 };

@@ -7,6 +7,7 @@ import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
+import { useTagSuggestions } from "../components/books/useTagSuggestions";
 import ErrorMessage from "../components/layout/ErrorMessage";
 import Modal from "../components/layout/Modal";
 import type {
@@ -30,6 +31,7 @@ function BookLoader({ id }: BookLoaderProps) {
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isAddingRating, setIsAddingRating] = useState(false);
+  const tagSuggestions = useTagSuggestions(isAdmin === true && isEditing);
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -102,8 +104,11 @@ function BookLoader({ id }: BookLoaderProps) {
         body: changes,
       });
       //Reopening the form before the reload finishes would otherwise start from the old values and save them back.
-      //The response has no ratings, so the old ones stay until then
-      setBook((prev) => prev && { ...prev, ...saved });
+      //The response has no ratings or tags, so until then the old ratings stay and the tags are the ones I sent
+      setBook(
+        (prev) =>
+          prev && { ...prev, ...saved, tags: changes.tags ?? prev.tags },
+      );
       setIsEditing(false);
       setIsAddingRating(false);
       setSaveCount((prev) => prev + 1);
@@ -208,7 +213,9 @@ function BookLoader({ id }: BookLoaderProps) {
       >
         <EditBookForm
           book={book}
+          tags={book.tags}
           genres={genres}
+          tagSuggestions={tagSuggestions}
           onSubmit={handleSave}
           onCancel={handleCloseEdit}
         />

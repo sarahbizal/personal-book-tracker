@@ -3,6 +3,7 @@ import BookGrid from "../components/books/BookGrid";
 import AddBookButton from "../components/books/AddBookButton";
 import AddBookForm from "../components/books/AddBookForm";
 import FilterBar from "../components/books/FilterBar";
+import { useTagSuggestions } from "../components/books/useTagSuggestions";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
 import ErrorMessage from "../components/layout/ErrorMessage";
@@ -35,6 +36,7 @@ function BooksMainPage() {
   const [isAddingBook, setIsAddingBook] = useState(false);
   //Closes the modal right away if a 401 logs me out. The dialog's close event then resets isAddingBook through onClose
   const showAddBookModal = isAdmin === true && isAddingBook;
+  const tagSuggestions = useTagSuggestions(showAddBookModal);
 
   useEffect(() => {
     //A newer search, genre or filter (or closing the page) sets ignore, so a slower older response is dropped
@@ -221,6 +223,7 @@ function BooksMainPage() {
       >
         <AddBookForm
           genres={genres}
+          tagSuggestions={tagSuggestions}
           onSubmit={handleAddBook}
           onCancel={handleCloseAddBook}
         />
