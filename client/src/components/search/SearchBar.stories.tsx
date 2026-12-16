@@ -5,6 +5,7 @@ import SearchBar from "./SearchBar";
 const meta: Meta<typeof SearchBar> = {
   component: SearchBar,
   args: {
+    currentQuery: "",
     onSearch: fn(),
   },
 };

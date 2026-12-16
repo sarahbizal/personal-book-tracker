@@ -6,10 +6,16 @@ import FilterBar from "../components/books/FilterBar";
 import { useTagSuggestions } from "../components/books/useTagSuggestions";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import ErrorMessage from "../components/layout/ErrorMessage";
 import Header from "../components/layout/Header";
 import SideBar from "../components/layout/SideBar";
 import { fetchJson } from "../api";
+import {
+  readBookListQuery,
+  toSearchParams,
+  type BookListQuery,
+} from "../bookFilters";
 import { useAuth } from "../components/auth/AuthContext";
 import { useAdminAction } from "../components/auth/useAdminAction";
 
@@ -20,18 +26,18 @@ function BooksMainPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [genres, setGenres] = useState<string[]>([]);
   const [finishedYears, setFinishedYears] = useState<number[]>([]);
-  //null means no genre is selected, so all books show
-  const [selectedGenre, setSelectedGenre] = useState<string | null>(null);
-  //A new object on every search, so searching the same title again still refetches
-  const [search, setSearch] = useState({ title: "" });
-  const [filters, setFilters] = useState<BookFilters>({
-    readStatus: null,
-    rating: null,
-    finished: null,
-  });
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  //Separate from error, which means the books failed and hides the grid
+  //The address is the only place the search, genre and filters are kept
+  const [searchParams, setSearchParams] = useSearchParams();
+  const listQuery = readBookListQuery(searchParams);
+  const query = toSearchParams(listQuery).toString();
+  //The query that books or booksError belongs to
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const isLoading = loadedQuery !== query;
+  //Goes up to load the same list again
+  const [reloadCount, setReloadCount] = useState(0);
+  const [booksError, setBooksError] = useState<string | null>(null);
+  //These two don't hide the books
+  const [genresError, setGenresError] = useState<string | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [isAddingBook, setIsAddingBook] = useState(false);
   //Closes the modal right away if a 401 logs me out. The dialog's close event then resets isAddingBook through onClose
@@ -42,26 +48,20 @@ function BooksMainPage() {
     //A newer search, genre or filter (or closing the page) sets ignore, so a slower older response is dropped
     let ignore = false;
 
-    const params = new URLSearchParams();
-    if (search.title) params.set("title", search.title);
-    if (selectedGenre) params.set("genre", selectedGenre);
-    if (filters.readStatus) params.set("readStatus", filters.readStatus);
-    if (filters.rating) params.set("rating", String(filters.rating));
-    if (filters.finished) params.set("finished", filters.finished);
-
     const loadBooks = async () => {
       try {
-        const data = await fetchJson<Book[]>(`/books?${params}`);
+        const data = await fetchJson<Book[]>(`/books?${query}`);
         if (!ignore) {
           setBooks(data);
+          setBooksError(null);
         }
       } catch (err) {
         if (!ignore) {
-          setError((err as Error).message);
+          setBooksError((err as Error).message);
         }
       } finally {
         if (!ignore) {
-          setIsLoading(false);
+          setLoadedQuery(query);
         }
       }
     };
@@ -70,7 +70,7 @@ function BooksMainPage() {
     return () => {
       ignore = true;
     };
-  }, [search, selectedGenre, filters]);
+  }, [query, reloadCount]);
 
   useEffect(() => {
     let ignore = false;
@@ -80,10 +80,11 @@ function BooksMainPage() {
         const data = await fetchJson<string[]>("/genres");
         if (!ignore) {
           setGenres(data);
+          setGenresError(null);
         }
       } catch (err) {
         if (!ignore) {
-          setError((err as Error).message);
+          setGenresError((err as Error).message);
         }
       }
     };
@@ -92,7 +93,7 @@ function BooksMainPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadCount]);
 
   useEffect(() => {
     let ignore = false;
@@ -114,24 +115,31 @@ function BooksMainPage() {
     };
   }, []);
 
-  const handleSelectGenre = (genre: string | null) => {
-    //The same genre wouldn't rerun the effect, so Loading would never turn off
-    if (genre === selectedGenre) return;
-    setIsLoading(true);
-    setError(null);
-    setSelectedGenre(genre);
+  //Replaces the address instead of adding one, so Back leaves the list in one step
+  const changeListQuery = (changes: Partial<BookListQuery>) => {
+    setSearchParams(toSearchParams({ ...listQuery, ...changes }), {
+      replace: true,
+    });
+    //Only the reload count loads the genres again
+    if (genresError) setReloadCount((prev) => prev + 1);
   };
 
-  const handleChangeFilters = (newFilters: BookFilters) => {
-    setIsLoading(true);
-    setError(null);
-    setFilters(newFilters);
+  const handleSelectGenre = (genre: string | null) => {
+    changeListQuery({ genre });
+  };
+
+  const handleChangeFilters = (filters: BookFilters) => {
+    changeListQuery({ filters });
   };
 
   const handleSearch = (title: string) => {
-    setIsLoading(true);
-    setError(null);
-    setSearch({ title });
+    if (title === listQuery.title) {
+      //The address won't change, but searching again should still reload, like to retry after an error
+      setLoadedQuery(null);
+      setReloadCount((prev) => prev + 1);
+    } else {
+      changeListQuery({ title });
+    }
   };
 
   const handleLogout = async () => {
@@ -171,15 +179,16 @@ function BooksMainPage() {
           : [...prev, finishedYear].sort((a, b) => b - a),
       );
     }
-    //A new object reruns the books effect, so the new book shows if it matches the search, genre and filters
-    setError(null);
-    setSearch((prev) => ({ ...prev }));
+    //The new book shows if it matches the search, genre and filters
+    setReloadCount((prev) => prev + 1);
   });
+
+  const error = isLoading ? genresError : (booksError ?? genresError);
 
   let content;
   if (isLoading) {
     content = <p role="status">Loading books...</p>;
-  } else if (error) {
+  } else if (booksError) {
     //The error message above already explains the empty grid
     content = null;
   } else if (books.length === 0) {
@@ -191,6 +200,7 @@ function BooksMainPage() {
   return (
     <div>
       <Header
+        currentSearch={listQuery.title}
         onSearch={handleSearch}
         isAdmin={isAdmin}
         onLogout={handleLogout}
@@ -198,7 +208,7 @@ function BooksMainPage() {
       <div className="flex flex-col gap-x-14 gap-y-10 px-[5%] py-10 md:flex-row">
         <SideBar
           genres={genres}
-          selectedGenre={selectedGenre}
+          selectedGenre={listQuery.genre}
           onSelectGenre={handleSelectGenre}
         />
         {/* min-w-0 lets this shrink next to the sidebar instead of running off the page */}
@@ -206,7 +216,7 @@ function BooksMainPage() {
           {logoutError && <ErrorMessage>{logoutError}</ErrorMessage>}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <FilterBar
-              filters={filters}
+              filters={listQuery.filters}
               finishedYears={finishedYears}
               onChangeFilters={handleChangeFilters}
             />
