@@ -188,6 +188,72 @@ describe("GET /tags", () => {
   });
 });
 
+describe("GET /books tag filter", () => {
+  const filterBooks = (query: object) =>
+    request(server).get("/api/v1/books").query(query);
+
+  async function filteredIds(query: object) {
+    const res = await filterBooks(query);
+    expect(res.status).toBe(200);
+    return res.body.map((found: any) => found.id);
+  }
+
+  it("returns only books with that tag, ignoring capitalization", async () => {
+    const cozy = await createBook({
+      tags: [trope("Zz Found Family"), trope("Zz Rivals")],
+    });
+    await createBook({ tags: [trope("Zz Found")] });
+    await createBook();
+    expect(await filteredIds({ tag: "trope:zz found family" })).toEqual([cozy]);
+  });
+
+  it("keeps the same name separate between types", async () => {
+    const asTrope = await createBook({ tags: [trope("Zz Cozy")] });
+    const asMood = await createBook({
+      tags: [{ type: "mood", name: "Zz Cozy" }],
+    });
+    expect(await filteredIds({ tag: "trope:Zz Cozy" })).toEqual([asTrope]);
+    expect(await filteredIds({ tag: "mood:Zz Cozy" })).toEqual([asMood]);
+  });
+
+  it("works for a type with a space and combines with other filters", async () => {
+    const tags = [{ type: "author identity", name: "LGBTQ+" }];
+    const read = await createBook({ tags, readStatus: "read" });
+    await createBook({ tags, readStatus: "reading" });
+    expect(
+      await filteredIds({
+        tag: "author identity:LGBTQ+",
+        readStatus: "read",
+        genre: book.genre,
+      }),
+    ).toEqual([read]);
+  });
+
+  it("allows a colon in the name and treats % as plain text", async () => {
+    const id = await createBook({ tags: [trope("Zz Part 2: 100%")] });
+    await createBook({ tags: [trope("Zz Part 2: 100 more")] });
+    expect(await filteredIds({ tag: "trope:Zz Part 2: 100%" })).toEqual([id]);
+  });
+
+  it("returns an empty list for a tag no book has", async () => {
+    expect(await filteredIds({ tag: "trope:Zz Nobody" })).toEqual([]);
+  });
+
+  it.each([
+    ["an unknown type", "color:red"],
+    ["a name without a type", "fall"],
+    ["a blank name", "season: "],
+    ["an empty tag", ""],
+    ["a name over 50 characters", `trope:${"z".repeat(51)}`],
+    ["a NUL character", "trope:zz\0"],
+    ["a repeated param", ["season:fall", "season:winter"]],
+  ])("returns 400 for %s", async (_case, tag) => {
+    const res = await filterBooks({ tag });
+    expect(res.status).toBe(400);
+    expect(res.body.details.fieldErrors.tag).toBeDefined();
+  });
+});
+
 describe("invalid tags", () => {
   it.each([
     ["a season that doesn't exist", { type: "season", name: "autumn" }],

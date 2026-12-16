@@ -206,6 +206,20 @@ const booksQuerySchema = z.object({
     .string()
     .regex(/^(3m|6m|12m|[1-9]\d{3})$/, "Use 3m, 6m, 12m, or a year like 2025")
     .exactOptional(),
+  //The type comes first because a trope and a mood can have the same name.
+  //Only the first colon splits them, so a name can have one too
+  tag: z
+    .string()
+    .regex(
+      /^(season|trope|mood|author identity):/,
+      "Use a type and a name, like season:fall",
+    )
+    .transform((text) => {
+      const colon = text.indexOf(":");
+      return { type: text.slice(0, colon), name: text.slice(colon + 1) };
+    })
+    .pipe(z.object({ type: z.string(), name: tagName }))
+    .exactOptional(),
 });
 
 //"Today" is in the server's time zone, so near midnight the cutoff can be a day off from mine
@@ -336,6 +350,7 @@ api.get("/books", async (req: Request, res: Response) => {
     readStatus: status,
     rating: stars,
     finished,
+    tag: tagFilter,
   } = query.data;
 
   let books = db.orm.public.Books;
@@ -348,6 +363,18 @@ api.get("/books", async (req: Request, res: Response) => {
   }
   if (status) {
     books = books.where((book) => book.readStatus.eq(status));
+  }
+  if (tagFilter) {
+    books = books.where((book) =>
+      book.bookTags.some((link) =>
+        link.tag.some((tag) =>
+          and(
+            tag.type.eq(tagFilter.type),
+            tag.name.ilike(escapeLike(tagFilter.name)),
+          ),
+        ),
+      ),
+    );
   }
   //A reread book matches if any of its ratings does, and still shows once.
   //Stars and date finished share one .some() so they have to match the same rating
