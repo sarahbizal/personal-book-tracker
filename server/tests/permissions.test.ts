@@ -67,6 +67,15 @@ describe("viewers can't change anything", () => {
     expect((await getBook()).title).toBe("Permissions Test");
   });
 
+  it("PATCH /books/:id with tags returns 401 and adds none", async () => {
+    const res = await request(app)
+      .patch(`/api/v1/books/${bookId}`)
+      .send({ tags: [{ type: "season", name: "fall" }] });
+    expect(res.status).toBe(401);
+    const book = await request(app).get(`/api/v1/books/${bookId}`);
+    expect(book.body.tags).toEqual([]);
+  });
+
   it("DELETE /books/:id returns 401 and the book still exists", async () => {
     const res = await request(app).delete(`/api/v1/books/${bookId}`);
     expect(res.status).toBe(401);
