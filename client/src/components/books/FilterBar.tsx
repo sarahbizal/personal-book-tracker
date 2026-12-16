@@ -1,17 +1,20 @@
-import type { BookFilters } from "../../types/book";
+import type { BookFilters, Tag } from "../../types/book";
 import ReadStatusFilter from "./ReadStatusFilter";
 import RatingFilter from "./RatingFilter";
 import FinishedFilter from "./FinishedFilter";
+import TypeFilter from "./TypeFilter";
 
 interface FilterBarProps {
   filters: BookFilters;
   finishedYears: number[];
+  tags: Tag[];
   onChangeFilters: (filters: BookFilters) => void;
 }
 
 function FilterBar({
   filters,
   finishedYears,
+  tags,
   onChangeFilters,
 }: FilterBarProps) {
   return (
@@ -32,6 +35,11 @@ function FilterBar({
         onSelectFinished={(finished) =>
           onChangeFilters({ ...filters, finished })
         }
+      />
+      <TypeFilter
+        tags={tags}
+        selectedTag={filters.tag}
+        onSelectTag={(tag) => onChangeFilters({ ...filters, tag })}
       />
     </section>
   );

@@ -17,6 +17,7 @@ interface PageArgs {
   path: string;
   booksFail: boolean;
   genresFail: boolean;
+  tagsFail: boolean;
 }
 
 const base = { readStatus: "read" as const, emblem: null, synopsis: null };
@@ -50,15 +51,23 @@ const BOOKS: (Book & { stars: number })[] = [
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
-//Stands in for the server. It only filters by title, genre and stars
+//Stands in for the server. It only filters by title, genre, stars and tag, and only Emma has a tag
 const fakeServer =
-  ({ booksFail, genresFail }: Pick<PageArgs, "booksFail" | "genresFail">) =>
+  ({
+    booksFail,
+    genresFail,
+    tagsFail,
+  }: Pick<PageArgs, "booksFail" | "genresFail" | "tagsFail">) =>
   async (input: RequestInfo | URL) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname.endsWith("/genres") && genresFail) {
       return json({ error: "Genres went wrong" }, 500);
     }
     if (url.pathname.endsWith("/genres")) return json(["Classic", "Sci-fi"]);
+    if (url.pathname.endsWith("/tags")) {
+      if (tagsFail) return json({ error: "Tags went wrong" }, 500);
+      return json([{ type: "mood", name: "Gothic" }]);
+    }
     if (url.pathname.endsWith("/finished-years")) return json([2025]);
     if (url.pathname.endsWith("/books/1")) {
       return json({ ...BOOKS[0], ratings: [], tags: [] });
@@ -67,12 +76,14 @@ const fakeServer =
     const title = url.searchParams.get("title")?.toLowerCase() ?? "";
     const genre = url.searchParams.get("genre");
     const stars = url.searchParams.get("rating");
+    const tag = url.searchParams.get("tag");
     return json(
       BOOKS.filter(
         (book) =>
           book.title.toLowerCase().includes(title) &&
           (!genre || book.genre === genre) &&
-          (!stars || book.stars === Number(stars)),
+          (!stars || book.stars === Number(stars)) &&
+          (!tag || (tag === "mood:Gothic" && book.title === "Emma")),
       ),
     );
   };
@@ -97,6 +108,7 @@ const meta: Meta<PageArgs> = {
     path: "/",
     booksFail: false,
     genresFail: false,
+    tagsFail: false,
   },
   beforeEach: ({ args }) => {
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
@@ -162,10 +174,12 @@ export const LoadsFiltersFromAddress: Story = {
 };
 
 export const IgnoresBadValues: Story = {
-  args: { path: "/?rating=9&readStatus=burned&finished=someday&genre=Classic" },
+  args: {
+    path: "/?rating=9&readStatus=burned&finished=someday&tag=moods&genre=Classic",
+  },
   play: async ({ canvas }) => {
     await expectBooks(canvas, ["Emma"]);
-    for (const label of ["Stars", "Read status", "Finished"]) {
+    for (const label of ["Stars", "Read status", "Finished", "Type"]) {
       await expect(canvas.getByLabelText(label)).toHaveDisplayValue("Any");
     }
   },
@@ -239,7 +253,7 @@ export const SearchAgainRetries: Story = {
     await expect(canvas.queryByText("No books found")).not.toBeInTheDocument();
 
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
-      fakeServer({ booksFail: false, genresFail: false }),
+      fakeServer({ booksFail: false, genresFail: false, tagsFail: false }),
     );
     fetchSpy.mockClear();
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
@@ -283,7 +297,7 @@ export const GenresFailThenRecover: Story = {
     await expectBooks(canvas, ["Dune", "Network Effect", "Emma"]);
 
     spyOn(globalThis, "fetch").mockImplementation(
-      fakeServer({ booksFail: false, genresFail: false }),
+      fakeServer({ booksFail: false, genresFail: false, tagsFail: false }),
     );
     await userEvent.selectOptions(canvas.getByLabelText("Stars"), "5 stars");
     await expect(
@@ -291,5 +305,35 @@ export const GenresFailThenRecover: Story = {
     ).toBeVisible();
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
     await expectBooks(canvas, ["Dune", "Emma"]);
+  },
+};
+
+export const FilterByTag: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole("option", { name: "Gothic" });
+    await userEvent.selectOptions(canvas.getByLabelText("Type"), "Gothic");
+    await expectBooks(canvas, ["Emma"]);
+    await expectAddress(canvas, "/?tag=mood%3AGothic");
+
+    await userEvent.selectOptions(canvas.getByLabelText("Type"), "Any");
+    await expectBooks(canvas, ["Dune", "Network Effect", "Emma"]);
+    await expectAddress(canvas, "/");
+  },
+};
+
+export const LoadsTagFromAddress: Story = {
+  args: { path: "/?tag=mood:Gothic" },
+  play: async ({ canvas }) => {
+    await expectBooks(canvas, ["Emma"]);
+    await expect(canvas.getByLabelText("Type")).toHaveDisplayValue("Gothic");
+  },
+};
+
+export const TagsFail: Story = {
+  args: { tagsFail: true },
+  play: async ({ canvas }) => {
+    await expectBooks(canvas, ["Dune", "Network Effect", "Emma"]);
+    await expect(canvas.getByLabelText("Type")).toHaveDisplayValue("Any");
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
   },
 };

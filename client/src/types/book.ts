@@ -30,7 +30,14 @@ export const AUTHOR_IDENTITIES = [
   "BIPOC",
 ];
 
-export type TagType = "season" | "trope" | "mood" | "author identity";
+export const TAG_TYPES = [
+  "season",
+  "trope",
+  "mood",
+  "author identity",
+] as const;
+
+export type TagType = (typeof TAG_TYPES)[number];
 
 export interface Tag {
   type: TagType;
@@ -108,4 +115,6 @@ export interface BookFilters {
   rating: number | null;
   //"3m", "6m", "12m", or a year like "2025"
   finished: string | null;
+  //A type and a name, like "season:fall"
+  tag: string | null;
 }
