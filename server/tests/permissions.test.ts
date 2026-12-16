@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
-import { app, corsOrigins } from "../src/app.js";
+import { corsOrigins } from "../src/app.js";
 import {
   loginAsAdmin,
   logoutAdmin,
+  server,
   TEST_PASSWORD,
   type AdminAgent,
 } from "./helpers.js";
@@ -37,7 +38,7 @@ afterAll(async () => {
 });
 
 async function getBook() {
-  const books = await request(app).get("/api/v1/books");
+  const books = await request(server).get("/api/v1/books");
   return books.body.find((book: any) => book.id === bookId);
 }
 
@@ -48,19 +49,19 @@ async function getRating(client: AdminAgent | ReturnType<typeof request>) {
 
 describe("viewers can't change anything", () => {
   it("POST /books returns 401 and creates nothing", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/books")
       .send({ title: "Viewer Book", author: "Viewer", genre: "Zzpermissions" });
     expect(res.status).toBe(401);
 
-    const books = await request(app)
+    const books = await request(server)
       .get("/api/v1/books")
       .query({ title: "Viewer Book" });
     expect(books.body).toEqual([]);
   });
 
   it("PATCH /books/:id returns 401 and leaves the book alone", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .patch(`/api/v1/books/${bookId}`)
       .send({ title: "Hacked" });
     expect(res.status).toBe(401);
@@ -68,22 +69,22 @@ describe("viewers can't change anything", () => {
   });
 
   it("PATCH /books/:id with tags returns 401 and adds none", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .patch(`/api/v1/books/${bookId}`)
       .send({ tags: [{ type: "season", name: "fall" }] });
     expect(res.status).toBe(401);
-    const book = await request(app).get(`/api/v1/books/${bookId}`);
+    const book = await request(server).get(`/api/v1/books/${bookId}`);
     expect(book.body.tags).toEqual([]);
   });
 
   it("DELETE /books/:id returns 401 and the book still exists", async () => {
-    const res = await request(app).delete(`/api/v1/books/${bookId}`);
+    const res = await request(server).delete(`/api/v1/books/${bookId}`);
     expect(res.status).toBe(401);
     expect(await getBook()).toBeDefined();
   });
 
   it("POST /ratings returns 401 and creates nothing", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/ratings")
       .send({ bookId, rating: 1 });
     expect(res.status).toBe(401);
@@ -95,7 +96,7 @@ describe("viewers can't change anything", () => {
   });
 
   it("PATCH /ratings/:id returns 401 and leaves the rating alone", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .patch(`/api/v1/ratings/${ratingId}`)
       .send({ rating: 1 });
     expect(res.status).toBe(401);
@@ -103,13 +104,13 @@ describe("viewers can't change anything", () => {
   });
 
   it("DELETE /ratings/:id returns 401 and the rating still exists", async () => {
-    const res = await request(app).delete(`/api/v1/ratings/${ratingId}`);
+    const res = await request(server).delete(`/api/v1/ratings/${ratingId}`);
     expect(res.status).toBe(401);
     expect(await getRating(admin)).toBeDefined();
   });
 
   it("viewers can still log in", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/auth/login")
       .send({ password: "wrong-password" });
     expect(res.status).toBe(401);
@@ -137,7 +138,7 @@ describe("Origin check", () => {
   });
 
   it("rejects a login from another site", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/auth/login")
       .set("Origin", EVIL_ORIGIN)
       .send({ password: TEST_PASSWORD });
@@ -154,12 +155,12 @@ describe("Origin check", () => {
   });
 
   it("lets a missing Origin fall through to requireAdmin", async () => {
-    const res = await request(app).delete(`/api/v1/books/${bookId}`);
+    const res = await request(server).delete(`/api/v1/books/${bookId}`);
     expect(res.status).toBe(401);
   });
 
   it("doesn't check reads", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/books")
       .set("Origin", EVIL_ORIGIN);
     expect(res.status).toBe(200);
@@ -168,13 +169,13 @@ describe("Origin check", () => {
 
 describe("review text", () => {
   it("is hidden from viewers", async () => {
-    const rating = await getRating(request(app));
+    const rating = await getRating(request(server));
     expect(rating.rating).toBe(4);
     expect(rating.bookReviewText).toBeNull();
   });
 
   it("is never stored by a shared cache", async () => {
-    const res = await request(app).get("/api/v1/ratings");
+    const res = await request(server).get("/api/v1/ratings");
     expect(res.headers["cache-control"]).toBe("private, no-store");
   });
 
@@ -184,14 +185,14 @@ describe("review text", () => {
   });
 
   it("is hidden from viewers on a single book", async () => {
-    const res = await request(app).get(`/api/v1/books/${bookId}`);
+    const res = await request(server).get(`/api/v1/books/${bookId}`);
     expect(res.status).toBe(200);
     expect(res.body.ratings[0].rating).toBe(4);
     expect(res.body.ratings[0].bookReviewText).toBeNull();
   });
 
   it("is never stored by a shared cache on a single book", async () => {
-    const res = await request(app).get(`/api/v1/books/${bookId}`);
+    const res = await request(server).get(`/api/v1/books/${bookId}`);
     expect(res.headers["cache-control"]).toBe("private, no-store");
   });
 
