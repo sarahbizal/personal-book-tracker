@@ -12,6 +12,7 @@ const meta: Meta<typeof EditRatingForm> = {
       bookReviewText: "Loved the wurms",
     },
     onSubmit: fn(async () => {}),
+    onDelete: fn(async () => {}),
     onCancel: fn(),
   },
 };
@@ -82,5 +83,24 @@ export const BlocksErasingEverything: Story = {
       "A rating needs stars, a finish date, or a review",
     );
     await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+export const KeepItKeepsEdits: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Review (optional)"), "!");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Delete rating" }),
+    );
+    await expect(canvas.getByText(/^Delete this rating\?/)).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Keep it" }));
+
+    await expect(canvas.getByLabelText("Review (optional)")).toHaveValue(
+      "Loved the wurms!",
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Delete rating" }),
+    ).toHaveFocus();
+    await expect(args.onDelete).not.toHaveBeenCalled();
   },
 };
