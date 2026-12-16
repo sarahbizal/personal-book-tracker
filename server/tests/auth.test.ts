@@ -4,10 +4,9 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
 import { Temporal } from "temporal-polyfill";
-import { app } from "../src/app.js";
 import { createAuth } from "../src/auth.js";
 import { db } from "../prisma/db.js";
-import { TEST_PASSWORD } from "./helpers.js";
+import { server, startServer, TEST_PASSWORD } from "./helpers.js";
 
 const createdTokens: string[] = [];
 
@@ -27,7 +26,7 @@ function sessionToken(res: request.Response) {
 }
 
 async function login(existingToken?: string) {
-  const req = request(app).post("/api/v1/auth/login");
+  const req = request(server).post("/api/v1/auth/login");
   if (existingToken) req.set("Cookie", `session=${existingToken}`);
   const res = await req.send({ password: TEST_PASSWORD });
   const token = sessionToken(res);
@@ -58,14 +57,14 @@ describe("POST /auth/login", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ isAdmin: true });
 
-    const me = await request(app)
+    const me = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${token}`);
     expect(me.body).toEqual({ isAdmin: true });
   });
 
   it("works with supertest.agent", async () => {
-    const agent = request.agent(app);
+    const agent = request.agent(server);
     const res = await agent
       .post("/api/v1/auth/login")
       .send({ password: TEST_PASSWORD });
@@ -124,26 +123,26 @@ describe("POST /auth/login", () => {
     ["a non-string password", { password: 12345 }],
     ["an over-long password", { password: "a".repeat(257) }],
   ])("rejects %s with the same 401 and no cookie", async (_label, body) => {
-    const res = await request(app).post("/api/v1/auth/login").send(body);
+    const res = await request(server).post("/api/v1/auth/login").send(body);
     expect(res.status).toBe(401);
     expect(res.body).toEqual({ error: "Wrong password" });
     expect(setCookies(res)).toEqual([]);
   });
 
   it("marks auth responses no-store", async () => {
-    const res = await request(app).get("/api/v1/auth/me");
+    const res = await request(server).get("/api/v1/auth/me");
     expect(res.headers["cache-control"]).toBe("no-store");
   });
 });
 
 describe("GET /auth/me", () => {
   it("is false with no cookie", async () => {
-    const res = await request(app).get("/api/v1/auth/me");
+    const res = await request(server).get("/api/v1/auth/me");
     expect(res.body).toEqual({ isAdmin: false });
   });
 
   it("is false with an unknown token", async () => {
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", "session=not-a-real-token");
     expect(res.body).toEqual({ isAdmin: false });
@@ -154,7 +153,7 @@ describe("GET /auth/me", () => {
     ["an object", "j:%7B%22a%22%3A1%7D"],
     ["a number", "j:123"],
   ])("is false when the cookie decodes to %s", async (_label, value) => {
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${value}`);
     expect(res.status).toBe(200);
@@ -165,7 +164,7 @@ describe("GET /auth/me", () => {
     const { token } = await login();
     await setExpiry(token, Temporal.Now.instant().subtract({ hours: 1 }));
 
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${token}`);
     expect(res.body).toEqual({ isAdmin: false });
@@ -177,7 +176,7 @@ describe("session renewal", () => {
     const { token } = await login();
     const before = await findSession(token);
 
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${token}`);
     expect(setCookies(res)).toEqual([]);
@@ -190,7 +189,7 @@ describe("session renewal", () => {
     const now = Temporal.Now.instant();
     await setExpiry(token, now.add({ hours: 28 * 24 }));
 
-    const res = await request(app)
+    const res = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${token}`);
     expect(setCookies(res)[0]).toMatch(/Max-Age=2592000/);
@@ -205,14 +204,14 @@ describe("POST /auth/logout", () => {
   it("deletes the session and clears the cookie", async () => {
     const { token } = await login();
 
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/auth/logout")
       .set("Cookie", `session=${token}`);
     expect(res.status).toBe(204);
     expect(await findSession(token)).toBeNull();
     expect(setCookies(res).at(-1)).toMatch(/^session=;.*Expires=Thu, 01 Jan 1970/);
 
-    const me = await request(app)
+    const me = await request(server)
       .get("/api/v1/auth/me")
       .set("Cookie", `session=${token}`);
     expect(me.body).toEqual({ isAdmin: false });
@@ -222,7 +221,7 @@ describe("POST /auth/logout", () => {
     const { token } = await login();
     await setExpiry(token, Temporal.Now.instant().add({ hours: 28 * 24 }));
 
-    const res = await request(app)
+    const res = await request(server)
       .post("/api/v1/auth/logout")
       .set("Cookie", `session=${token}`);
     expect(res.status).toBe(204);
@@ -231,7 +230,7 @@ describe("POST /auth/logout", () => {
   });
 
   it("succeeds when already logged out", async () => {
-    const res = await request(app).post("/api/v1/auth/logout");
+    const res = await request(server).post("/api/v1/auth/logout");
     expect(res.status).toBe(204);
   });
 });
@@ -248,7 +247,8 @@ describe("secure cookies", () => {
   secureApp.use("/auth", authRouter);
 
   it("uses the __Host- name and Secure on login and logout", async () => {
-    const login = await request(secureApp)
+    const secureServer = await startServer(secureApp);
+    const login = await request(secureServer)
       .post("/auth/login")
       .send({ password: TEST_PASSWORD });
     const cookie = setCookies(login)[0]!;
@@ -257,7 +257,7 @@ describe("secure cookies", () => {
     const token = cookie.split(";")[0]!.slice("__Host-session=".length);
     createdTokens.push(token);
 
-    const logout = await request(secureApp)
+    const logout = await request(secureServer)
       .post("/auth/logout")
       .set("Cookie", `__Host-session=${token}`);
     expect(await findSession(token)).toBeNull();

@@ -10,8 +10,7 @@ import {
 } from "vitest";
 import request from "supertest";
 import { Temporal } from "temporal-polyfill";
-import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
-import { app } from "../src/app.js";
+import { loginAsAdmin, logoutAdmin, server, type AdminAgent } from "./helpers.js";
 import { db } from "../prisma/db.js";
 
 let admin: AdminAgent;
@@ -909,7 +908,7 @@ describe("book synopses", () => {
 
   it("saves it with the book and shows it to viewers", async () => {
     const { id } = await createBook({ synopsis });
-    const viewed = await request(app).get(`/api/v1/books/${id}`);
+    const viewed = await request(server).get(`/api/v1/books/${id}`);
     expect(viewed.body.synopsis).toBe(synopsis);
   });
 

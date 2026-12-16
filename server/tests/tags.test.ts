@@ -8,8 +8,7 @@ import {
   vi,
 } from "vitest";
 import request from "supertest";
-import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
-import { app } from "../src/app.js";
+import { loginAsAdmin, logoutAdmin, server, type AdminAgent } from "./helpers.js";
 import { db } from "../prisma/db.js";
 
 let admin: AdminAgent;
@@ -48,12 +47,12 @@ const patchBook = (id: number, body: object) =>
 
 //As a viewer, because tags aren't private
 async function savedTags(id: number) {
-  const res = await request(app).get(`/api/v1/books/${id}`);
+  const res = await request(server).get(`/api/v1/books/${id}`);
   return res.body.tags.map((tag: any) => [tag.type, tag.name]);
 }
 
 async function suggestedTropes() {
-  const res = await request(app).get("/api/v1/tags");
+  const res = await request(server).get("/api/v1/tags");
   expect(res.status).toBe(200);
   return res.body
     .filter((tag: any) => tag.type === "trope" && /^zz/i.test(tag.name))
@@ -127,7 +126,7 @@ describe("saving tags with a book", () => {
     expect(res.status).toBe(500);
     expect(db.transaction).toHaveBeenCalledTimes(1);
 
-    const saved = await request(app).get(`/api/v1/books/${id}`);
+    const saved = await request(server).get(`/api/v1/books/${id}`);
     expect(saved.body.title).toBe(book.title);
     expect(await savedTags(id)).toEqual([["trope", "Zz Kept"]]);
     //GET /tags hides unused tags, so check the table for a leftover
