@@ -3,7 +3,7 @@ import BookGrid from "../components/books/BookGrid";
 import AddBookButton from "../components/books/AddBookButton";
 import AddBookForm from "../components/books/AddBookForm";
 import FilterBar from "../components/books/FilterBar";
-import { useTagSuggestions } from "../components/books/useTagSuggestions";
+import { useTags } from "../components/books/useTags";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -35,6 +35,7 @@ function BooksMainPage() {
   const isLoading = loadedQuery !== query;
   //Goes up to load the same list again
   const [reloadCount, setReloadCount] = useState(0);
+  const tags = useTags(true, reloadCount);
   const [booksError, setBooksError] = useState<string | null>(null);
   //These two don't hide the books
   const [genresError, setGenresError] = useState<string | null>(null);
@@ -42,7 +43,6 @@ function BooksMainPage() {
   const [isAddingBook, setIsAddingBook] = useState(false);
   //Closes the modal right away if a 401 logs me out. The dialog's close event then resets isAddingBook through onClose
   const showAddBookModal = isAdmin === true && isAddingBook;
-  const tagSuggestions = useTagSuggestions(showAddBookModal);
 
   useEffect(() => {
     //A newer search, genre or filter (or closing the page) sets ignore, so a slower older response is dropped
@@ -218,6 +218,7 @@ function BooksMainPage() {
             <FilterBar
               filters={listQuery.filters}
               finishedYears={finishedYears}
+              tags={tags}
               onChangeFilters={handleChangeFilters}
             />
             <AddBookButton onClick={handleOpenAddBook} />
@@ -233,7 +234,7 @@ function BooksMainPage() {
       >
         <AddBookForm
           genres={genres}
-          tagSuggestions={tagSuggestions}
+          tagSuggestions={tags}
           onSubmit={handleAddBook}
           onCancel={handleCloseAddBook}
         />

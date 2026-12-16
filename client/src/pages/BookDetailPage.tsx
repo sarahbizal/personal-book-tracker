@@ -7,7 +7,7 @@ import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
-import { useTagSuggestions } from "../components/books/useTagSuggestions";
+import { useTags } from "../components/books/useTags";
 import ErrorMessage from "../components/layout/ErrorMessage";
 import Modal from "../components/layout/Modal";
 import type {
@@ -31,7 +31,7 @@ function BookLoader({ id }: BookLoaderProps) {
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isAddingRating, setIsAddingRating] = useState(false);
-  const tagSuggestions = useTagSuggestions(isAdmin === true && isEditing);
+  const tagSuggestions = useTags(isAdmin === true && isEditing);
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);

@@ -1,7 +1,7 @@
 **Type Filter**
 
 *Date:* 2026-12-16
-*Status:* Not started. Tags have to be built first
+*Status:* Built. Goal year and series get added later
 
 ## Goal
 
@@ -17,9 +17,9 @@ I want another filter next to read status, stars, and finished. It's called Type
 
 Each one is its own PR.
 
-1. [ ] Keep my filters in the URL (#66), so I don't build this filter and then have to redo it
-2. [ ] `GET /books?tag=` on the server
-3. [ ] Type dropdown with the Season, Trope, Mood, and Author identity groups
+1. [x] Keep my filters in the URL (#66), so I don't build this filter and then have to redo it
+2. [x] `GET /books?tag=` on the server
+3. [x] Type dropdown with the Season, Trope, Mood, and Author identity groups
 
 ## Later
 
