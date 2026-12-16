@@ -369,7 +369,15 @@ api.get("/books", async (req: Request, res: Response) => {
       }),
     );
   }
-  res.json(await books.all());
+  //Without a sort, Postgres can move a book to the end of the list when I edit it
+  const sortedBooks = await books
+    .orderBy([
+      (book) => book.author.asc(),
+      (book) => book.title.asc(),
+      (book) => book.id.asc(),
+    ])
+    .all();
+  res.json(sortedBooks);
 });
 
 api.get("/books/:id", async (req: Request, res: Response) => {
