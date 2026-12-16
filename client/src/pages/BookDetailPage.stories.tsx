@@ -35,6 +35,7 @@ function fakeServer({
     genre: "Sci-fi",
     readStatus,
     emblem: null,
+    synopsis: null,
     ratings: startingRatings,
   };
 

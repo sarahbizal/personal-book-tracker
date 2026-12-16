@@ -28,6 +28,7 @@ export const Primary: Story = {
         genre: "Fantasy",
         readStatus: "read",
         emblem: null,
+        synopsis: null,
       },
       {
         id: 2,
@@ -36,6 +37,7 @@ export const Primary: Story = {
         genre: "Horror",
         readStatus: "want to read",
         emblem: "teacup",
+        synopsis: null,
       },
     ],
   },

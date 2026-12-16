@@ -8,8 +8,10 @@ import {
   afterEach,
   vi,
 } from "vitest";
+import request from "supertest";
 import { Temporal } from "temporal-polyfill";
 import { loginAsAdmin, logoutAdmin, type AdminAgent } from "./helpers.js";
+import { app } from "../src/app.js";
 import { db } from "../prisma/db.js";
 
 let admin: AdminAgent;
@@ -876,6 +878,68 @@ describe("book emblems", () => {
       .send({ emblem: "dragon" });
     expect(edited.status).toBe(400);
     expect((await savedBook(id)).emblem).toBe("rose");
+  });
+});
+
+describe("book synopses", () => {
+  const book = {
+    title: "Synopsis Book",
+    author: "Synopsis Author",
+    genre: "Zsynopsis Genre",
+  };
+  const synopsis = "A hobbit leaves home.\n\nThere's a dragon.";
+  const createdIds: number[] = [];
+
+  const createBook = async (fields: object) => {
+    const response = await admin
+      .post("/api/v1/books")
+      .send({ ...book, ...fields });
+    expect(response.status).toBe(201);
+    createdIds.push(response.body.id);
+    return response.body;
+  };
+  const savedBook = async (id: number) =>
+    (await admin.get(`/api/v1/books/${id}`)).body;
+
+  afterEach(async () => {
+    for (const id of createdIds.splice(0)) {
+      await admin.delete(`/api/v1/books/${id}`);
+    }
+  });
+
+  it("saves it with the book and shows it to viewers", async () => {
+    const { id } = await createBook({ synopsis });
+    const viewed = await request(app).get(`/api/v1/books/${id}`);
+    expect(viewed.body.synopsis).toBe(synopsis);
+  });
+
+  it("leaves it empty when none is sent", async () => {
+    const { id } = await createBook({});
+    expect((await savedBook(id)).synopsis).toBeNull();
+  });
+
+  it("changes it, keeps it through other edits, and clears it", async () => {
+    const { id } = await createBook({ synopsis: "First draft" });
+    const url = `/api/v1/books/${id}`;
+
+    expect((await admin.patch(url).send({ synopsis })).status).toBe(200);
+    expect((await admin.patch(url).send({ readStatus: "read" })).status).toBe(
+      200,
+    );
+    expect((await savedBook(id)).synopsis).toBe(synopsis);
+
+    expect((await admin.patch(url).send({ synopsis: null })).status).toBe(200);
+    expect((await savedBook(id)).synopsis).toBeNull();
+  });
+
+  it("rejects a synopsis that isn't text", async () => {
+    const { id } = await createBook({ synopsis });
+    const edited = await admin
+      .patch(`/api/v1/books/${id}`)
+      .send({ synopsis: 5 });
+    expect(edited.status).toBe(400);
+    expect(edited.body.details.fieldErrors.synopsis).toBeDefined();
+    expect((await savedBook(id)).synopsis).toBe(synopsis);
   });
 });
 

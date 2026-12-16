@@ -65,6 +65,15 @@ function BookDetail({
             </div>
           )}
         </div>
+        {book.synopsis && (
+          <section className="flex flex-col gap-4">
+            <h2>Synopsis</h2>
+            {/* pre-line keeps the line breaks I typed */}
+            <p className="max-w-[60ch] wrap-break-word whitespace-pre-line">
+              {book.synopsis}
+            </p>
+          </section>
+        )}
         <section className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-x-14">
             <h2>Ratings</h2>

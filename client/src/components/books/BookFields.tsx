@@ -65,6 +65,14 @@ function BookFields({ values, genres, onChange }: BookFieldsProps) {
           </select>
         </label>
       </div>
+      <label className="field-label">
+        Synopsis (optional)
+        <textarea
+          rows={5}
+          value={values.synopsis}
+          onChange={(e) => onChange({ ...values, synopsis: e.target.value })}
+        />
+      </label>
       <EmblemPicker
         value={values.emblem}
         onChange={(emblem) => onChange({ ...values, emblem })}

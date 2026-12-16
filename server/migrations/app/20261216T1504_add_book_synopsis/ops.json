@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.books.synopsis",
+    "label": "Add column \"synopsis\" to \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "synopsis",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"synopsis\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "synopsis"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"synopsis\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD COLUMN \"synopsis\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"synopsis\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "synopsis"
+        ]
+      }
+    ]
+  }
+]

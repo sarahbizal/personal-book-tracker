@@ -9,6 +9,7 @@ const unchanged = {
   genre: "Sci-fi",
   readStatus: "read" as const,
   emblem: null,
+  synopsis: null,
 };
 
 const meta: Meta<typeof EditBookForm> = {
@@ -51,6 +52,24 @@ export const KeepsThenClearsEmblem: Story = {
     });
 
     await userEvent.click(canvas.getByRole("radio", { name: "Surprise me" }));
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(unchanged);
+  },
+};
+
+export const KeepsThenClearsSynopsis: Story = {
+  args: { book: { id: 1, ...unchanged, synopsis: "A desert planet" } },
+  play: async ({ args, canvas, userEvent }) => {
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    const synopsis = canvas.getByLabelText("Synopsis (optional)");
+    await expect(synopsis).toHaveValue("A desert planet");
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...unchanged,
+      synopsis: "A desert planet",
+    });
+
+    await userEvent.clear(synopsis);
     await userEvent.click(save);
     await expect(args.onSubmit).toHaveBeenLastCalledWith(unchanged);
   },
