@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'02f2cfbfb45e1a33406f9169bfe6d8b00be75bb51ab04875d00446d3ab712358'>;
+  StorageHashBase<'ca5004837708868c8f4a6066a89b6d26e41e070f79f13fc69cc3cb423bec67c8'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -250,7 +250,10 @@ export type FieldOutputTypes = {
       readonly bookId: CodecTypes['pg/int4@1']['output'];
       readonly bookReviewText: CodecTypes['pg/text@1']['output'] | null;
       readonly dateFinished: CodecTypes['pg/date-temporal@1']['output'] | null;
+      readonly disliked: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly liked: CodecTypes['pg/text@1']['output'] | null;
+      readonly moreLess: CodecTypes['pg/text@1']['output'] | null;
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly Sessions: {
@@ -285,7 +288,10 @@ export type FieldInputTypes = {
       readonly bookId: CodecTypes['pg/int4@1']['input'];
       readonly bookReviewText: CodecTypes['pg/text@1']['input'] | null;
       readonly dateFinished: CodecTypes['pg/date-temporal@1']['input'] | null;
+      readonly disliked: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly liked: CodecTypes['pg/text@1']['input'] | null;
+      readonly moreLess: CodecTypes['pg/text@1']['input'] | null;
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly Sessions: {
@@ -320,7 +326,10 @@ export type StorageColumnTypes = {
       readonly book_id: CodecTypes['pg/int4@1']['output'];
       readonly book_review_text: CodecTypes['pg/text@1']['output'] | null;
       readonly date_finished: CodecTypes['pg/date-temporal@1']['output'] | null;
+      readonly disliked: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly liked: CodecTypes['pg/text@1']['output'] | null;
+      readonly more_less: CodecTypes['pg/text@1']['output'] | null;
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly sessions: {
@@ -355,7 +364,10 @@ export type StorageColumnInputTypes = {
       readonly book_id: CodecTypes['pg/int4@1']['input'];
       readonly book_review_text: CodecTypes['pg/text@1']['input'] | null;
       readonly date_finished: CodecTypes['pg/date-temporal@1']['input'] | null;
+      readonly disliked: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly liked: CodecTypes['pg/text@1']['input'] | null;
+      readonly more_less: CodecTypes['pg/text@1']['input'] | null;
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly sessions: {
@@ -396,7 +408,10 @@ export namespace Models {
     bookId: CodecTypes['pg/int4@1']['output'];
     bookReviewText: CodecTypes['pg/text@1']['output'] | null;
     dateFinished: CodecTypes['pg/date-temporal@1']['output'] | null;
+    disliked: CodecTypes['pg/text@1']['output'] | null;
     id: CodecTypes['pg/int4@1']['output'];
+    liked: CodecTypes['pg/text@1']['output'] | null;
+    moreLess: CodecTypes['pg/text@1']['output'] | null;
     rating: CodecTypes['pg/int4@1']['output'] | null;
     book: public_Books;
     readonly [RelationKeys]?: 'book';
@@ -580,6 +595,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly disliked: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -588,6 +609,18 @@ type ContractBase = Omit<
                     readonly kind: 'function';
                     readonly expression: 'autoincrement()';
                   };
+                  readonly many: false;
+                };
+                readonly liked: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly more_less: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly rating: {
@@ -835,9 +868,21 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-temporal@1' };
               };
+              readonly disliked: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly liked: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly moreLess: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly rating: {
                 readonly nullable: true;
@@ -865,7 +910,10 @@ type ContractBase = Omit<
                 readonly bookId: { readonly column: 'book_id' };
                 readonly bookReviewText: { readonly column: 'book_review_text' };
                 readonly dateFinished: { readonly column: 'date_finished' };
+                readonly disliked: { readonly column: 'disliked' };
                 readonly id: { readonly column: 'id' };
+                readonly liked: { readonly column: 'liked' };
+                readonly moreLess: { readonly column: 'more_less' };
                 readonly rating: { readonly column: 'rating' };
               };
             };

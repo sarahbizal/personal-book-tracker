@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.ratings.disliked",
+    "label": "Add column \"disliked\" to \"ratings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "disliked",
+        "table": "ratings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"disliked\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "disliked"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"disliked\"",
+        "sql": "ALTER TABLE \"public\".\"ratings\" ADD COLUMN \"disliked\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"disliked\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "disliked"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ratings.liked",
+    "label": "Add column \"liked\" to \"ratings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "liked",
+        "table": "ratings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"liked\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "liked"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"liked\"",
+        "sql": "ALTER TABLE \"public\".\"ratings\" ADD COLUMN \"liked\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"liked\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "liked"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ratings.more_less",
+    "label": "Add column \"more_less\" to \"ratings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "more_less",
+        "table": "ratings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"more_less\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "more_less"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"more_less\"",
+        "sql": "ALTER TABLE \"public\".\"ratings\" ADD COLUMN \"more_less\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"more_less\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ratings",
+          "more_less"
+        ]
+      }
+    ]
+  }
+]
