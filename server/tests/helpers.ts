@@ -40,3 +40,17 @@ export async function loginAsAdmin(): Promise<AdminAgent> {
 export async function logoutAdmin(agent: AdminAgent | undefined) {
   await agent?.post("/api/v1/auth/logout");
 }
+
+//Checks after every delete has run, so one failure doesn't leave the rest of the books behind
+export async function deleteBooks(
+  agent: AdminAgent,
+  ids: (number | undefined)[],
+) {
+  const failed = [];
+  for (const id of ids) {
+    if (!id) continue;
+    const { status } = await agent.delete(`/api/v1/books/${id}`);
+    if (status !== 200) failed.push({ id, status });
+  }
+  expect(failed).toEqual([]);
+}
