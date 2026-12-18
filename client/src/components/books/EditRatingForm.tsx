@@ -25,6 +25,9 @@ function EditRatingForm({
     stars: rating.rating === null ? "" : String(rating.rating),
     dateFinished: rating.dateFinished ?? "",
     review: rating.bookReviewText ?? "",
+    liked: rating.liked ?? "",
+    disliked: rating.disliked ?? "",
+    moreLess: rating.moreLess ?? "",
   });
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   //Stays false until I click "Keep it", so opening the form doesn't focus the delete button
@@ -43,7 +46,7 @@ function EditRatingForm({
       return;
     }
 
-    //If my login lapsed when the page loaded, the review arrived hidden as null. Sending it back would erase the real one
+    //If my login lapsed when the page loaded, the review text arrived hidden as null. Sending it back would erase the real text
     const changes: RatingChanges = {
       ...(edited.rating !== rating.rating && { rating: edited.rating }),
       ...(edited.dateFinished !== rating.dateFinished && {
@@ -51,6 +54,13 @@ function EditRatingForm({
       }),
       ...(edited.bookReviewText !== rating.bookReviewText && {
         bookReviewText: edited.bookReviewText,
+      }),
+      ...(edited.liked !== rating.liked && { liked: edited.liked }),
+      ...(edited.disliked !== rating.disliked && {
+        disliked: edited.disliked,
+      }),
+      ...(edited.moreLess !== rating.moreLess && {
+        moreLess: edited.moreLess,
       }),
     };
     //The server rejects an empty update

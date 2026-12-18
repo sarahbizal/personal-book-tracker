@@ -10,6 +10,9 @@ const meta: Meta<typeof EditRatingForm> = {
       rating: 4,
       dateFinished: "2025-06-15",
       bookReviewText: "Loved the wurms",
+      liked: "The worms",
+      disliked: null,
+      moreLess: null,
     },
     onSubmit: fn(async () => {}),
     onDelete: fn(async () => {}),
@@ -22,7 +25,7 @@ type Story = StoryObj<typeof EditRatingForm>;
 
 export const FixTypo: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    const review = canvas.getByLabelText("Review (optional)");
+    const review = canvas.getByLabelText("Overall Review (optional)");
     await userEvent.clear(review);
     await userEvent.type(review, "Loved the worms");
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
@@ -36,7 +39,7 @@ export const FixTypo: Story = {
 //Leaving the field out would keep the old review on the server
 export const ErasedFieldSendsNull: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.clear(canvas.getByLabelText("Review (optional)"));
+    await userEvent.clear(canvas.getByLabelText("Overall Review (optional)"));
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
 
     await expect(args.onSubmit).toHaveBeenCalledWith({
@@ -53,6 +56,9 @@ export const UntouchedReviewNotSent: Story = {
       rating: 4,
       dateFinished: "2025-06-15",
       bookReviewText: null,
+      liked: null,
+      disliked: null,
+      moreLess: null,
     },
   },
   play: async ({ args, canvas, userEvent }) => {
@@ -60,6 +66,38 @@ export const UntouchedReviewNotSent: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
 
     await expect(args.onSubmit).toHaveBeenCalledWith({ rating: 5 });
+  },
+};
+
+export const EditSections: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.clear(canvas.getByLabelText("Liked (optional)"));
+    await userEvent.type(
+      canvas.getByLabelText("More/Less (optional)"),
+      " More worms ",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      liked: null,
+      moreLess: "More worms",
+    });
+  },
+};
+
+//The other fields are sent as null to clear them, and Liked is enough to keep the rating
+export const OnlySectionLeft: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByLabelText("Stars"), "No stars");
+    await userEvent.clear(canvas.getByLabelText("Date finished (optional)"));
+    await userEvent.clear(canvas.getByLabelText("Overall Review (optional)"));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      rating: null,
+      dateFinished: null,
+      bookReviewText: null,
+    });
   },
 };
 
@@ -76,7 +114,8 @@ export const BlocksErasingEverything: Story = {
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText("Stars"), "No stars");
     await userEvent.clear(canvas.getByLabelText("Date finished (optional)"));
-    await userEvent.clear(canvas.getByLabelText("Review (optional)"));
+    await userEvent.clear(canvas.getByLabelText("Overall Review (optional)"));
+    await userEvent.clear(canvas.getByLabelText("Liked (optional)"));
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
 
     await expect(canvas.getByRole("alert")).toHaveTextContent(
@@ -88,16 +127,19 @@ export const BlocksErasingEverything: Story = {
 
 export const KeepItKeepsEdits: Story = {
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Review (optional)"), "!");
+    await userEvent.type(
+      canvas.getByLabelText("Overall Review (optional)"),
+      "!",
+    );
     await userEvent.click(
       canvas.getByRole("button", { name: "Delete rating" }),
     );
     await expect(canvas.getByText(/^Delete this rating\?/)).toHaveFocus();
     await userEvent.click(canvas.getByRole("button", { name: "Keep it" }));
 
-    await expect(canvas.getByLabelText("Review (optional)")).toHaveValue(
-      "Loved the wurms!",
-    );
+    await expect(
+      canvas.getByLabelText("Overall Review (optional)"),
+    ).toHaveValue("Loved the wurms!");
     await expect(
       canvas.getByRole("button", { name: "Delete rating" }),
     ).toHaveFocus();

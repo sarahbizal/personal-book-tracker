@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 import BookDetail from "./BookDetail";
 
 const book = {
@@ -12,6 +12,8 @@ const book = {
   synopsis: null,
   tags: [],
 };
+
+const noSections = { liked: null, disliked: null, moreLess: null };
 
 const meta: Meta<typeof BookDetail> = {
   component: BookDetail,
@@ -30,10 +32,25 @@ export const WithRatings: Story = {
           rating: 5,
           dateFinished: "2025-06-15",
           bookReviewText: "Even better the second time",
+          liked: "The worms",
+          disliked: null,
+          moreLess: "More of Alia",
         },
-        { id: 1, rating: 4, dateFinished: null, bookReviewText: null },
-        //What a viewer gets for a rating that only has a review
-        { id: 3, rating: null, dateFinished: null, bookReviewText: null },
+        {
+          id: 1,
+          rating: 4,
+          dateFinished: null,
+          bookReviewText: null,
+          ...noSections,
+        },
+        //What a viewer gets for a rating that only has review text
+        {
+          id: 3,
+          rating: null,
+          dateFinished: null,
+          bookReviewText: null,
+          ...noSections,
+        },
       ],
     },
   },
@@ -42,7 +59,20 @@ export const WithRatings: Story = {
     await expect(reread).toHaveTextContent("5 out of 5");
     //The day must not shift back one in time zones behind UTC
     await expect(reread).toHaveTextContent(/Finished .*15/);
+    const rereadView = within(reread);
+    await expect(
+      rereadView.getByRole("heading", { name: "Overall Review" }),
+    ).toBeVisible();
     await expect(reread).toHaveTextContent("Even better the second time");
+    await expect(
+      rereadView.getByRole("heading", { name: "Liked" }),
+    ).toBeVisible();
+    await expect(reread).toHaveTextContent("The worms");
+    await expect(reread).toHaveTextContent("More of Alia");
+    //An empty section gets no heading
+    await expect(
+      rereadView.queryByRole("heading", { name: "Disliked" }),
+    ).toBeNull();
     await expect(undated).toHaveTextContent(/^4 out of 5$/);
     await expect(reviewOnly).toHaveTextContent("No stars or finish date");
   },
@@ -75,8 +105,20 @@ export const FiveStarsGetsFeather: Story = {
     book: {
       ...book,
       ratings: [
-        { id: 2, rating: 4, dateFinished: "2025-06-15", bookReviewText: null },
-        { id: 1, rating: 5, dateFinished: "2020-06-15", bookReviewText: null },
+        {
+          id: 2,
+          rating: 4,
+          dateFinished: "2025-06-15",
+          bookReviewText: null,
+          ...noSections,
+        },
+        {
+          id: 1,
+          rating: 5,
+          dateFinished: "2020-06-15",
+          bookReviewText: null,
+          ...noSections,
+        },
       ],
     },
   },
@@ -90,7 +132,13 @@ export const FourStarsHasNoFeather: Story = {
     book: {
       ...book,
       ratings: [
-        { id: 1, rating: 4, dateFinished: "2025-06-15", bookReviewText: null },
+        {
+          id: 1,
+          rating: 4,
+          dateFinished: "2025-06-15",
+          bookReviewText: null,
+          ...noSections,
+        },
       ],
     },
   },

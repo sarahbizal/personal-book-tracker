@@ -40,11 +40,18 @@ export function toTags({ tags, trope, mood }: TagFormValues): Tag[] {
 //undefined when nothing is filled in, because the server rejects an empty rating
 export function toNewRating(values: RatingFormValues): NewRating | undefined {
   const review = values.review.trim();
-  if (!values.stars && !values.dateFinished && !review) return undefined;
+  const liked = values.liked.trim();
+  const disliked = values.disliked.trim();
+  const moreLess = values.moreLess.trim();
+  const hasText = review || liked || disliked || moreLess;
+  if (!values.stars && !values.dateFinished && !hasText) return undefined;
   return {
     ...(values.stars && { rating: Number(values.stars) }),
     ...(values.dateFinished && { dateFinished: values.dateFinished }),
     ...(review && { bookReviewText: review }),
+    ...(liked && { liked }),
+    ...(disliked && { disliked }),
+    ...(moreLess && { moreLess }),
   };
 }
 
@@ -54,5 +61,8 @@ export function toRatingValues(values: RatingFormValues): Omit<Rating, "id"> {
     rating: values.stars ? Number(values.stars) : null,
     dateFinished: values.dateFinished || null,
     bookReviewText: values.review.trim() || null,
+    liked: values.liked.trim() || null,
+    disliked: values.disliked.trim() || null,
+    moreLess: values.moreLess.trim() || null,
   };
 }

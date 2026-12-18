@@ -6,6 +6,9 @@ interface RatingItemProps {
   rating: number | null;
   dateFinished: string | null;
   bookReviewText: string | null;
+  liked: string | null;
+  disliked: string | null;
+  moreLess: string | null;
   //Left out for viewers, which hides the button
   onEdit?: () => void;
   isEditDisabled: boolean;
@@ -15,11 +18,22 @@ function RatingItem({
   rating,
   dateFinished,
   bookReviewText,
+  liked,
+  disliked,
+  moreLess,
   onEdit,
   isEditDisabled,
 }: RatingItemProps) {
+  const reviewSections = [
+    { heading: "Overall Review", text: bookReviewText },
+    { heading: "Liked", text: liked },
+    { heading: "Disliked", text: disliked },
+    { heading: "More/Less", text: moreLess },
+  ].filter((section) => section.text);
+
   //Viewers get null review text, so a review-only rating would be an empty bullet
-  const isEmpty = rating === null && !dateFinished && !bookReviewText;
+  const isEmpty =
+    rating === null && !dateFinished && reviewSections.length === 0;
 
   //The date or stars tell the edit buttons apart when a book has more than one rating
   const undatedLabel =
@@ -41,12 +55,15 @@ function RatingItem({
             <p className="text-muted">Finished {formatDate(dateFinished)}</p>
           )}
         </div>
-        {/* pre-line keeps the line breaks I typed in the review */}
-        {bookReviewText && (
-          <p className="max-w-[60ch] wrap-break-word whitespace-pre-line">
-            {bookReviewText}
-          </p>
-        )}
+        {reviewSections.map(({ heading, text }) => (
+          <div key={heading} className="flex flex-col gap-1">
+            <h3 className="text-muted">{heading}</h3>
+            {/* pre-line keeps the line breaks I typed in the review */}
+            <p className="max-w-[60ch] wrap-break-word whitespace-pre-line">
+              {text}
+            </p>
+          </div>
+        ))}
         {isEmpty && <p>No stars or finish date</p>}
       </div>
       {onEdit && (

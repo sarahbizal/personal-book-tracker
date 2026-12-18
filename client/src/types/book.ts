@@ -55,13 +55,16 @@ export interface Book {
   synopsis: string | null;
 }
 
-//bookReviewText is always null for viewers. Only the admin gets the real text
+//The review text fields are always null for viewers. Only the admin gets the real text
 export interface Rating {
   id: number;
   rating: number | null;
   //YYYY-MM-DD
   dateFinished: string | null;
   bookReviewText: string | null;
+  liked: string | null;
+  disliked: string | null;
+  moreLess: string | null;
 }
 
 //What GET /books/:id sends. GET /books leaves the ratings and tags out
@@ -75,6 +78,9 @@ export interface NewRating {
   rating?: number;
   dateFinished?: string;
   bookReviewText?: string;
+  liked?: string;
+  disliked?: string;
+  moreLess?: string;
 }
 
 //What POST /books takes. The server assigns the id
@@ -107,6 +113,9 @@ export interface RatingFormValues {
   stars: string;
   dateFinished: string;
   review: string;
+  liked: string;
+  disliked: string;
+  moreLess: string;
 }
 
 //null means that filter isn't set, so it doesn't narrow the list

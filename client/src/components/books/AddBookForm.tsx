@@ -44,6 +44,9 @@ function AddBookForm({
     stars: "",
     dateFinished: todayLocal(),
     review: "",
+    liked: "",
+    disliked: "",
+    moreLess: "",
   }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
