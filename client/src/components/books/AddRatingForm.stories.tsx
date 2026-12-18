@@ -45,7 +45,7 @@ export const FailedSaveKeepsReview: Story = {
     }),
   },
   play: async ({ canvas, userEvent }) => {
-    const review = canvas.getByLabelText("Review (optional)");
+    const review = canvas.getByLabelText("Overall Review (optional)");
     await userEvent.type(review, "Loved the worms");
     await userEvent.click(canvas.getByRole("button", { name: "Save rating" }));
 

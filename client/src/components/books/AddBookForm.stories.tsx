@@ -85,9 +85,10 @@ export const SubmitWithRating: Story = {
       "  A desert planet{enter}and its spice ",
     );
     await userEvent.type(
-      canvas.getByLabelText("Review (optional)"),
+      canvas.getByLabelText("Overall Review (optional)"),
       "  Loved the worms ",
     );
+    await userEvent.type(canvas.getByLabelText("Liked (optional)"), " Spice ");
     await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
 
     await expect(args.onSubmit).toHaveBeenCalledWith({
@@ -101,6 +102,7 @@ export const SubmitWithRating: Story = {
         rating: 4,
         dateFinished: "2026-11-30",
         bookReviewText: "Loved the worms",
+        liked: "Spice",
       },
     });
   },

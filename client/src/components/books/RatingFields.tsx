@@ -40,11 +40,35 @@ function RatingFields({ values, onChange }: RatingFieldsProps) {
         </label>
       </div>
       <label className="field-label">
-        Review (optional)
+        Overall Review (optional)
         <textarea
           rows={5}
           value={values.review}
           onChange={(e) => onChange({ ...values, review: e.target.value })}
+        />
+      </label>
+      <label className="field-label">
+        Liked (optional)
+        <textarea
+          rows={3}
+          value={values.liked}
+          onChange={(e) => onChange({ ...values, liked: e.target.value })}
+        />
+      </label>
+      <label className="field-label">
+        Disliked (optional)
+        <textarea
+          rows={3}
+          value={values.disliked}
+          onChange={(e) => onChange({ ...values, disliked: e.target.value })}
+        />
+      </label>
+      <label className="field-label">
+        More/Less (optional)
+        <textarea
+          rows={3}
+          value={values.moreLess}
+          onChange={(e) => onChange({ ...values, moreLess: e.target.value })}
         />
       </label>
     </fieldset>

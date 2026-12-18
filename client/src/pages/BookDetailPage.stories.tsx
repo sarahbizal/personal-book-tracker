@@ -83,7 +83,17 @@ function fakeServer({
         ...book,
         ...changes,
         ratings: rating
-          ? [...book.ratings, { id: 3, bookReviewText: null, ...rating }]
+          ? [
+              ...book.ratings,
+              {
+                id: 3,
+                bookReviewText: null,
+                liked: null,
+                disliked: null,
+                moreLess: null,
+                ...rating,
+              },
+            ]
           : book.ratings,
       };
       isSaved = true;
@@ -260,8 +270,19 @@ const twoRatings: Rating[] = [
     rating: 5,
     dateFinished: "2025-06-15",
     bookReviewText: "Even better",
+    liked: null,
+    disliked: null,
+    moreLess: null,
   },
-  { id: 1, rating: 3, dateFinished: null, bookReviewText: "Too much sand" },
+  {
+    id: 1,
+    rating: 3,
+    dateFinished: null,
+    bookReviewText: "Too much sand",
+    liked: null,
+    disliked: null,
+    moreLess: null,
+  },
 ];
 
 export const AddReread: Story = {

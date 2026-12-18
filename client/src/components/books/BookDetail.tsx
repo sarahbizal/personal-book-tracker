@@ -93,6 +93,9 @@ function BookDetail({
                   rating={rating.rating}
                   dateFinished={rating.dateFinished}
                   bookReviewText={rating.bookReviewText}
+                  liked={rating.liked}
+                  disliked={rating.disliked}
+                  moreLess={rating.moreLess}
                   onEdit={onEditRating && (() => onEditRating(rating))}
                   isEditDisabled={isEditDisabled}
                 />
