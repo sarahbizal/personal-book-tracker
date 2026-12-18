@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ca5004837708868c8f4a6066a89b6d26e41e070f79f13fc69cc3cb423bec67c8'>;
+  StorageHashBase<'90e4c42db5add0f8391e851c5fa0beabf608f074c580561ebfbb338dfe58099a'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -239,6 +239,8 @@ export type FieldOutputTypes = {
       readonly genre: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly readStatus: CodecTypes['pg/text@1']['output'];
+      readonly seriesId: CodecTypes['pg/int4@1']['output'] | null;
+      readonly seriesPosition: CodecTypes['pg/float8@1']['output'] | null;
       readonly synopsis: CodecTypes['pg/text@1']['output'] | null;
       readonly title: CodecTypes['pg/text@1']['output'];
     };
@@ -254,6 +256,11 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly liked: CodecTypes['pg/text@1']['output'] | null;
       readonly moreLess: CodecTypes['pg/text@1']['output'] | null;
+      readonly rating: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly Series: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly Sessions: {
@@ -277,6 +284,8 @@ export type FieldInputTypes = {
       readonly genre: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly readStatus: CodecTypes['pg/text@1']['input'];
+      readonly seriesId: CodecTypes['pg/int4@1']['input'] | null;
+      readonly seriesPosition: CodecTypes['pg/float8@1']['input'] | null;
       readonly synopsis: CodecTypes['pg/text@1']['input'] | null;
       readonly title: CodecTypes['pg/text@1']['input'];
     };
@@ -292,6 +301,11 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly liked: CodecTypes['pg/text@1']['input'] | null;
       readonly moreLess: CodecTypes['pg/text@1']['input'] | null;
+      readonly rating: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly Series: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly Sessions: {
@@ -319,6 +333,8 @@ export type StorageColumnTypes = {
       readonly genre: CodecTypes['pg/text@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly read_status: CodecTypes['pg/text@1']['output'];
+      readonly series_id: CodecTypes['pg/int4@1']['output'] | null;
+      readonly series_position: CodecTypes['pg/float8@1']['output'] | null;
       readonly synopsis: CodecTypes['pg/text@1']['output'] | null;
       readonly title: CodecTypes['pg/text@1']['output'];
     };
@@ -330,6 +346,11 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly liked: CodecTypes['pg/text@1']['output'] | null;
       readonly more_less: CodecTypes['pg/text@1']['output'] | null;
+      readonly rating: CodecTypes['pg/int4@1']['output'] | null;
+    };
+    readonly series: {
+      readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly name: CodecTypes['pg/text@1']['output'];
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
     };
     readonly sessions: {
@@ -357,6 +378,8 @@ export type StorageColumnInputTypes = {
       readonly genre: CodecTypes['pg/text@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly read_status: CodecTypes['pg/text@1']['input'];
+      readonly series_id: CodecTypes['pg/int4@1']['input'] | null;
+      readonly series_position: CodecTypes['pg/float8@1']['input'] | null;
       readonly synopsis: CodecTypes['pg/text@1']['input'] | null;
       readonly title: CodecTypes['pg/text@1']['input'];
     };
@@ -368,6 +391,11 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly liked: CodecTypes['pg/text@1']['input'] | null;
       readonly more_less: CodecTypes['pg/text@1']['input'] | null;
+      readonly rating: CodecTypes['pg/int4@1']['input'] | null;
+    };
+    readonly series: {
+      readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly name: CodecTypes['pg/text@1']['input'];
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
     };
     readonly sessions: {
@@ -398,11 +426,14 @@ export namespace Models {
     genre: CodecTypes['pg/text@1']['output'];
     id: CodecTypes['pg/int4@1']['output'];
     readStatus: CodecTypes['pg/text@1']['output'];
+    seriesId: CodecTypes['pg/int4@1']['output'] | null;
+    seriesPosition: CodecTypes['pg/float8@1']['output'] | null;
     synopsis: CodecTypes['pg/text@1']['output'] | null;
     title: CodecTypes['pg/text@1']['output'];
     bookTags: public_BookTags[];
     ratings: public_Ratings[];
-    readonly [RelationKeys]?: 'bookTags' | 'ratings';
+    series: public_Series | null;
+    readonly [RelationKeys]?: 'bookTags' | 'ratings' | 'series';
   };
   export type public_Ratings = {
     bookId: CodecTypes['pg/int4@1']['output'];
@@ -415,6 +446,13 @@ export namespace Models {
     rating: CodecTypes['pg/int4@1']['output'] | null;
     book: public_Books;
     readonly [RelationKeys]?: 'book';
+  };
+  export type public_Series = {
+    id: CodecTypes['pg/int4@1']['output'];
+    name: CodecTypes['pg/text@1']['output'];
+    rating: CodecTypes['pg/int4@1']['output'] | null;
+    books: public_Books[];
+    readonly [RelationKeys]?: 'books';
   };
   export type public_Sessions = {
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -437,6 +475,7 @@ export declare const models: {
     BookTags: Models.public_BookTags;
     Books: Models.public_Books;
     Ratings: Models.public_Ratings;
+    Series: Models.public_Series;
     Sessions: Models.public_Sessions;
     Tags: Models.public_Tags;
   };
@@ -557,6 +596,18 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly series_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly series_position: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly synopsis: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -572,8 +623,29 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['id']; readonly name: 'books_pkey' };
               uniques: readonly [];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'books_series_id_idx_57e32972';
+                  readonly prefix: 'books_series_id_idx';
+                  readonly columns: readonly ['series_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'books';
+                    readonly columns: readonly ['series_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'series';
+                    readonly columns: readonly ['id'];
+                  };
+                  readonly name: 'books_series_id_fkey';
+                },
+              ];
             };
             readonly ratings: {
               columns: {
@@ -648,6 +720,38 @@ type ContractBase = Omit<
                   readonly name: 'ratings_book_id_fkey';
                 },
               ];
+            };
+            readonly series: {
+              columns: {
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly rating: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id']; readonly name: 'series_pkey' };
+              uniques: readonly [
+                { readonly columns: readonly ['name']; readonly name: 'series_name_key' },
+              ];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly sessions: {
               columns: {
@@ -735,6 +839,7 @@ type ContractBase = Omit<
     readonly book_tags: { readonly namespace: 'public' & NamespaceId; readonly model: 'BookTags' };
     readonly books: { readonly namespace: 'public' & NamespaceId; readonly model: 'Books' };
     readonly ratings: { readonly namespace: 'public' & NamespaceId; readonly model: 'Ratings' };
+    readonly series: { readonly namespace: 'public' & NamespaceId; readonly model: 'Series' };
     readonly sessions: { readonly namespace: 'public' & NamespaceId; readonly model: 'Sessions' };
     readonly tags: { readonly namespace: 'public' & NamespaceId; readonly model: 'Tags' };
   };
@@ -763,6 +868,14 @@ type ContractBase = Omit<
               readonly readStatus: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly seriesId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly seriesPosition: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
               };
               readonly synopsis: {
                 readonly nullable: true;
@@ -796,6 +909,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['bookId'];
                 };
               };
+              readonly series: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Series';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['seriesId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'books';
@@ -806,6 +931,8 @@ type ContractBase = Omit<
                 readonly genre: { readonly column: 'genre' };
                 readonly id: { readonly column: 'id' };
                 readonly readStatus: { readonly column: 'read_status' };
+                readonly seriesId: { readonly column: 'series_id' };
+                readonly seriesPosition: { readonly column: 'series_position' };
                 readonly synopsis: { readonly column: 'synopsis' };
                 readonly title: { readonly column: 'title' };
               };
@@ -914,6 +1041,44 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly liked: { readonly column: 'liked' };
                 readonly moreLess: { readonly column: 'more_less' };
+                readonly rating: { readonly column: 'rating' };
+              };
+            };
+          };
+          readonly Series: {
+            readonly fields: {
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rating: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly books: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Books';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['seriesId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'series';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
                 readonly rating: { readonly column: 'rating' };
               };
             };

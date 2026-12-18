@@ -163,6 +163,12 @@ const tag = z.discriminatedUnion("type", [
 ]);
 const tags = z.array(tag).max(50);
 
+//Replaces the book's series and number together, so leaving out position clears the number
+const bookSeries = z.object({
+  name: requiredText.max(200).regex(/^[^\0]*$/, "Invalid character"),
+  position: z.number().positive().max(10000).nullable().exactOptional(),
+});
+
 const bookCreateSchema = z.object({
   title: requiredText,
   author: requiredText,
@@ -171,6 +177,7 @@ const bookCreateSchema = z.object({
   emblem: emblem.exactOptional(),
   synopsis: z.string().nullable().exactOptional(),
   tags: tags.exactOptional(),
+  series: bookSeries.exactOptional(),
   rating: newRatingFields.exactOptional(),
 });
 
@@ -184,6 +191,8 @@ const bookUpdateSchema = z
     synopsis: z.string().nullable().exactOptional(),
     //Replaces all of the book's tags, so [] clears them
     tags: tags.exactOptional(),
+    //null takes the book out of its series
+    series: bookSeries.nullable().exactOptional(),
     //Always adds a new rating. PATCH /ratings/:id edits an existing one
     rating: newRatingFields.exactOptional(),
   })
@@ -319,6 +328,25 @@ async function replaceTags(
   }
 }
 
+//Keeps an existing series' spelling. Renaming belongs on the series page, since it changes every book in it
+async function seriesColumns(
+  tx: Transaction,
+  newSeries: z.infer<typeof bookSeries> | null,
+) {
+  if (!newSeries) {
+    return { seriesId: null, seriesPosition: null };
+  }
+  //Oldest first, in case a rename ever leaves two names that only differ in capitalization
+  const existing = await tx.orm.public.Series.where((row) =>
+    row.name.ilike(escapeLike(newSeries.name)),
+  )
+    .orderBy((row) => row.id.asc())
+    .first();
+  const { id } =
+    existing ?? (await tx.orm.public.Series.create({ name: newSeries.name }));
+  return { seriesId: id, seriesPosition: newSeries.position ?? null };
+}
+
 interface ReviewText {
   bookReviewText: string | null;
   liked: string | null;
@@ -438,6 +466,7 @@ api.get("/books/:id", async (req: Request, res: Response) => {
 
   //id breaks ties so ratings with the same date, or no date, keep a stable order
   const book = await db.orm.public.Books.where({ id: id.data })
+    .include("series")
     .include("ratings", (ratings) =>
       ratings.orderBy([
         (rating) => rating.dateFinished.desc({ nulls: "last" }),
@@ -478,6 +507,16 @@ api.get("/tags", async (_req: Request, res: Response) => {
   res.json(rows);
 });
 
+//Only series with books, like /tags. bookCount lets the main page tell a one-book series
+//from a longer one when a filter only matched one of its books
+api.get("/series", async (_req: Request, res: Response) => {
+  const rows = await db.orm.public.Series.where((series) => series.books.some())
+    .include("books", (books) => books.count())
+    .orderBy((series) => series.name.asc())
+    .all();
+  res.json(rows.map(({ id, name, books }) => ({ id, name, bookCount: books })));
+});
+
 api.get("/finished-years", async (_req: Request, res: Response) => {
   const rows = await db.orm.public.Ratings.select("dateFinished")
     .where((rating) => rating.dateFinished.isNotNull())
@@ -494,11 +533,16 @@ api.post("/books", async (req: Request, res: Response) => {
     return;
   }
 
-  const { rating, tags: newTags, ...book } = body.data;
+  const { rating, tags: newTags, series: newSeries, ...book } = body.data;
   const genre = await matchExistingGenre(book.genre);
   //Every query in here goes through tx. A db.orm query would run outside the transaction and not roll back
   const newBook = await db.transaction(async (tx) => {
-    const created = await tx.orm.public.Books.create({ ...book, genre });
+    const seriesFields = newSeries ? await seriesColumns(tx, newSeries) : {};
+    const created = await tx.orm.public.Books.create({
+      ...book,
+      genre,
+      ...seriesFields,
+    });
     if (rating) {
       const { dateFinished, ...fields } = rating;
       await tx.orm.public.Ratings.create({
@@ -548,17 +592,21 @@ api.patch("/books/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  const { rating, tags: newTags, ...fields } = body.data;
+  const { rating, tags: newTags, series: newSeries, ...fields } = body.data;
   const changes = fields.genre
     ? { ...fields, genre: await matchExistingGenre(fields.genre, id.data) }
     : fields;
   const editBook = await db.transaction(async (tx) => {
     const bookQuery = tx.orm.public.Books.where({ id: id.data });
-    //A body with only a rating or tags has nothing to update
-    const book =
+    //A body with only a rating, tags, or series has nothing to update here
+    let book =
       Object.keys(changes).length > 0
         ? await bookQuery.update(changes)
         : await bookQuery.first();
+    //After the book is found, so a missing book doesn't leave a new series behind
+    if (book && newSeries !== undefined) {
+      book = await bookQuery.update(await seriesColumns(tx, newSeries));
+    }
     if (book && rating) {
       const { dateFinished, ...ratingValues } = rating;
       await tx.orm.public.Ratings.create({
