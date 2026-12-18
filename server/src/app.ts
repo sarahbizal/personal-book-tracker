@@ -116,6 +116,9 @@ const dateFinished = z.iso
 const ratingFields = z.object({
   rating: z.number().int().min(1).max(5).nullable().exactOptional(),
   bookReviewText: z.string().nullable().exactOptional(),
+  liked: z.string().nullable().exactOptional(),
+  disliked: z.string().nullable().exactOptional(),
+  moreLess: z.string().nullable().exactOptional(),
   dateFinished: dateFinished.nullable().exactOptional(),
 });
 
@@ -124,10 +127,15 @@ const nonEmptyRatingFields = ratingFields.refine(
   { message: "At least one field is required" },
 );
 
-//For creating, where null or a blank review is the same as not sent. An edit can send null to clear a field
+//For creating, where null or blank text is the same as not sent. An edit can send null to clear a field
 function hasRatingValue(body: z.infer<typeof ratingFields>) {
   return Boolean(
-    body.rating || body.dateFinished || body.bookReviewText?.trim(),
+    body.rating ||
+      body.dateFinished ||
+      body.bookReviewText?.trim() ||
+      body.liked?.trim() ||
+      body.disliked?.trim() ||
+      body.moreLess?.trim(),
   );
 }
 
@@ -311,10 +319,21 @@ async function replaceTags(
   }
 }
 
-function hideReviewText<T extends { bookReviewText: string | null }>(
-  rating: T,
-): T {
-  return { ...rating, bookReviewText: null };
+interface ReviewText {
+  bookReviewText: string | null;
+  liked: string | null;
+  disliked: string | null;
+  moreLess: string | null;
+}
+
+function hideReviewText<T extends ReviewText>(rating: T): T {
+  return {
+    ...rating,
+    bookReviewText: null,
+    liked: null,
+    disliked: null,
+    moreLess: null,
+  };
 }
 
 function sendInvalidId(res: Response) {
@@ -331,6 +350,9 @@ api.get("/ratings", async (req: Request, res: Response) => {
     "bookId",
     "rating",
     "bookReviewText",
+    "liked",
+    "disliked",
+    "moreLess",
     "dateFinished",
   ).all();
   //The body depends on who's asking, so a shared cache must never reuse it

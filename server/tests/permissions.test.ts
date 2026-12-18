@@ -16,6 +16,12 @@ let admin: AdminAgent;
 let bookId: number;
 let ratingId: number;
 const REVIEW = "Private thoughts about this book";
+const SECTIONS = {
+  liked: "The found family",
+  disliked: "The slow middle",
+  moreLess: "More of the side characters",
+};
+const HIDDEN_SECTIONS = { liked: null, disliked: null, moreLess: null };
 
 beforeAll(async () => {
   admin = await loginAsAdmin();
@@ -26,7 +32,7 @@ beforeAll(async () => {
   bookId = book.body.id;
   const rating = await admin
     .post("/api/v1/ratings")
-    .send({ bookId, rating: 4, bookReviewText: REVIEW });
+    .send({ bookId, rating: 4, bookReviewText: REVIEW, ...SECTIONS });
   expect(rating.status).toBe(201);
   ratingId = rating.body.id;
 });
@@ -172,6 +178,7 @@ describe("review text", () => {
     const rating = await getRating(request(server));
     expect(rating.rating).toBe(4);
     expect(rating.bookReviewText).toBeNull();
+    expect(rating).toMatchObject(HIDDEN_SECTIONS);
   });
 
   it("is never stored by a shared cache", async () => {
@@ -182,6 +189,7 @@ describe("review text", () => {
   it("is visible to the admin", async () => {
     const rating = await getRating(admin);
     expect(rating.bookReviewText).toBe(REVIEW);
+    expect(rating).toMatchObject(SECTIONS);
   });
 
   it("is hidden from viewers on a single book", async () => {
@@ -189,6 +197,7 @@ describe("review text", () => {
     expect(res.status).toBe(200);
     expect(res.body.ratings[0].rating).toBe(4);
     expect(res.body.ratings[0].bookReviewText).toBeNull();
+    expect(res.body.ratings[0]).toMatchObject(HIDDEN_SECTIONS);
   });
 
   it("is never stored by a shared cache on a single book", async () => {
@@ -196,8 +205,23 @@ describe("review text", () => {
     expect(res.headers["cache-control"]).toBe("private, no-store");
   });
 
+  //Single book returns every rating column, so a new private one left out of hideReviewText would leak here
+  it("hides every rating field but the public ones on a single book", async () => {
+    const publicFields = ["id", "bookId", "rating", "dateFinished"];
+    const res = await request(server).get(`/api/v1/books/${bookId}`);
+    const rating = res.body.ratings[0];
+    const privateFields = Object.keys(rating).filter(
+      (field) => !publicFields.includes(field),
+    );
+    expect(privateFields.length).toBeGreaterThan(0);
+    for (const field of privateFields) {
+      expect(rating[field], field).toBeNull();
+    }
+  });
+
   it("is visible to the admin on a single book", async () => {
     const res = await admin.get(`/api/v1/books/${bookId}`);
     expect(res.body.ratings[0].bookReviewText).toBe(REVIEW);
+    expect(res.body.ratings[0]).toMatchObject(SECTIONS);
   });
 });

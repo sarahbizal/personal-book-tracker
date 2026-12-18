@@ -21,6 +21,9 @@ model Ratings {
   bookId         Int     @map("book_id")
   rating         Int?
   bookReviewText String? @map("book_review_text")
+  liked          String?
+  disliked       String?
+  moreLess       String? @map("more_less")
   dateFinished   Date?   @map("date_finished")
   book           Books   @relation(fields: [bookId], references: [id], onDelete: Cascade, map: "ratings_book_id_fkey", index: false)
 

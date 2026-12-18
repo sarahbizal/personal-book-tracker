@@ -228,10 +228,31 @@
                   "kind": "scalar"
                 }
               },
+              "disliked": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "liked": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "moreLess": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -272,8 +293,17 @@
                 "dateFinished": {
                   "column": "date_finished"
                 },
+                "disliked": {
+                  "column": "disliked"
+                },
                 "id": {
                   "column": "id"
+                },
+                "liked": {
+                  "column": "liked"
+                },
+                "moreLess": {
+                  "column": "more_less"
                 },
                 "rating": {
                   "column": "rating"
@@ -558,6 +588,11 @@
                   "dataType": "pg/date",
                   "nullable": true
                 },
+                "disliked": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -566,6 +601,16 @@
                     "kind": "function"
                   },
                   "nullable": false
+                },
+                "liked": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "more_less": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "rating": {
                   "codecId": "pg/int4@1",
@@ -701,7 +746,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "02f2cfbfb45e1a33406f9169bfe6d8b00be75bb51ab04875d00446d3ab712358"
+    "storageHash": "ca5004837708868c8f4a6066a89b6d26e41e070f79f13fc69cc3cb423bec67c8"
   },
   "capabilities": {
     "postgres": {

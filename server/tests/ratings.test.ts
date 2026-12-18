@@ -181,8 +181,16 @@ describe("rating failure cases", () => {
     ["no rating fields", {}],
     [
       "only null rating fields",
-      { rating: null, dateFinished: null, bookReviewText: null },
+      {
+        rating: null,
+        dateFinished: null,
+        bookReviewText: null,
+        liked: null,
+        disliked: null,
+        moreLess: null,
+      },
     ],
+    ["only blank review sections", { liked: " ", disliked: "", moreLess: "\n" }],
   ])("returns 400 when sent %s", async (_case, fields) => {
     const response = await admin
       .post("/api/v1/ratings")
@@ -252,6 +260,38 @@ describe("rating failure cases", () => {
     expect(response.body.rating).toBeNull();
     expect(response.body.bookReviewText).toBeNull();
     expect(response.body.dateFinished).toBe("2026-01-15");
+    await admin.delete(`/api/v1/ratings/${created.body.id}`);
+  });
+
+  it.each(["liked", "disliked", "moreLess"])(
+    "returns 201 when only %s is filled in",
+    async (field) => {
+      const response = await admin
+        .post("/api/v1/ratings")
+        .send({ bookId: existingBookId, [field]: "Something" });
+      expect(response.status).toBe(201);
+      expect(response.body[field]).toBe("Something");
+      await admin.delete(`/api/v1/ratings/${response.body.id}`);
+    },
+  );
+
+  it("edits and clears the review sections", async () => {
+    const created = await admin.post("/api/v1/ratings").send({
+      bookId: existingBookId,
+      rating: 4,
+      liked: "The worms",
+      disliked: "The ending",
+    });
+    expect(created.status).toBe(201);
+    const response = await admin
+      .patch(`/api/v1/ratings/${created.body.id}`)
+      .send({ liked: null, moreLess: "More worms" });
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      liked: null,
+      disliked: "The ending",
+      moreLess: "More worms",
+    });
     await admin.delete(`/api/v1/ratings/${created.body.id}`);
   });
 
