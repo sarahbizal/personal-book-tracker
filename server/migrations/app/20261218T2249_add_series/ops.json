@@ -1,0 +1,332 @@
+[
+  {
+    "id": "table.series",
+    "label": "Create table \"series\"",
+    "summary": "Creates table \"series\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"series\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"series\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"series\"",
+        "sql": "CREATE TABLE \"public\".\"series\" (\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"rating\" int4,\n  CONSTRAINT \"series_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"series_rating_check\" CHECK (((rating >= 1) AND (rating <= 5)))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"series\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"series\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.books.series_id",
+    "label": "Add column \"series_id\" to \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "series_id",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"series_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "series_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"series_id\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD COLUMN \"series_id\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"series_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "series_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.books.series_position",
+    "label": "Add column \"series_position\" to \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "series_position",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"series_position\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "series_position"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"series_position\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD COLUMN \"series_position\" float8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"series_position\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "books",
+          "series_position"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.books.books_series_position_check",
+    "label": "Add check constraint \"books_series_position_check\" on \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "books_series_position_check",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"books_series_position_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_position_check",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"books_series_position_check\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD CONSTRAINT \"books_series_position_check\" CHECK ((series_position > (0)::double precision))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"books_series_position_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_position_check",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.books.books_series_position_needs_series_check",
+    "label": "Add check constraint \"books_series_position_needs_series_check\" on \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "books_series_position_needs_series_check",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"books_series_position_needs_series_check\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_position_needs_series_check",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"books_series_position_needs_series_check\"",
+        "sql": "ALTER TABLE \"public\".\"books\" ADD CONSTRAINT \"books_series_position_needs_series_check\" CHECK (((series_position IS NULL) OR (series_id IS NOT NULL)))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"books_series_position_needs_series_check\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_position_needs_series_check",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.series.series_name_key",
+    "label": "Add unique constraint on \"series\" (name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "series_name_key",
+        "table": "series"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"series_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "series_name_key",
+          "public",
+          "\"public\".\"series\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"series_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"series\" ADD CONSTRAINT \"series_name_key\" UNIQUE (\"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"series_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "series_name_key",
+          "public",
+          "\"public\".\"series\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.books.books_series_id_idx_57e32972",
+    "label": "Create index \"books_series_id_idx_57e32972\" on \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "books_series_id_idx_57e32972",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"books_series_id_idx_57e32972\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"books_series_id_idx_57e32972\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"books_series_id_idx_57e32972\"",
+        "sql": "CREATE INDEX \"books_series_id_idx_57e32972\" ON \"public\".\"books\" (\"series_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"books_series_id_idx_57e32972\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"books_series_id_idx_57e32972\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.books.books_series_id_fkey",
+    "label": "Add foreign key \"books_series_id_fkey\" on \"books\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "books_series_id_fkey",
+        "table": "books"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"books_series_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_id_fkey",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"books_series_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"books\"\nADD CONSTRAINT \"books_series_id_fkey\"\nFOREIGN KEY (\"series_id\")\nREFERENCES \"public\".\"series\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"books_series_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "books_series_id_fkey",
+          "public",
+          "\"public\".\"books\""
+        ]
+      }
+    ]
+  }
+]

@@ -16,6 +16,10 @@
       "model": "Ratings",
       "namespace": "public"
     },
+    "series": {
+      "model": "Series",
+      "namespace": "public"
+    },
     "sessions": {
       "model": "Sessions",
       "namespace": "public"
@@ -130,6 +134,20 @@
                   "kind": "scalar"
                 }
               },
+              "seriesId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "seriesPosition": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
               "synopsis": {
                 "nullable": true,
                 "type": {
@@ -175,6 +193,22 @@
                   "model": "Ratings",
                   "namespace": "public"
                 }
+              },
+              "series": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "seriesId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Series",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -193,6 +227,12 @@
                 },
                 "readStatus": {
                   "column": "read_status"
+                },
+                "seriesId": {
+                  "column": "series_id"
+                },
+                "seriesPosition": {
+                  "column": "series_position"
                 },
                 "synopsis": {
                   "column": "synopsis"
@@ -311,6 +351,63 @@
               },
               "namespaceId": "public",
               "table": "ratings"
+            }
+          },
+          "Series": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "rating": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "books": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "seriesId"
+                  ]
+                },
+                "to": {
+                  "model": "Books",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "rating": {
+                  "column": "rating"
+                }
+              },
+              "namespaceId": "public",
+              "table": "series"
             }
           },
           "Sessions": {
@@ -508,6 +605,14 @@
                 {
                   "expression": "(read_status = ANY (ARRAY['want to read'::text, 'reading'::text, 'read'::text]))",
                   "name": "books_read_status_check"
+                },
+                {
+                  "expression": "(series_position > (0)::double precision)",
+                  "name": "books_series_position_check"
+                },
+                {
+                  "expression": "((series_position IS NULL) OR (series_id IS NOT NULL))",
+                  "name": "books_series_position_needs_series_check"
                 }
               ],
               "columns": {
@@ -544,6 +649,16 @@
                   },
                   "nullable": false
                 },
+                "series_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "series_position": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
                 "synopsis": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -555,8 +670,39 @@
                   "nullable": false
                 }
               },
-              "foreignKeys": [],
-              "indexes": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "books_series_id_idx_57e32972"
+                  },
+                  "name": "books_series_id_fkey",
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "series_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "books"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "series"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "series_id"
+                  ],
+                  "name": "books_series_id_idx_57e32972",
+                  "prefix": "books_series_id_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -646,6 +792,51 @@
                 "name": "ratings_pkey"
               },
               "uniques": []
+            },
+            "series": {
+              "checks": [
+                {
+                  "expression": "((rating >= 1) AND (rating <= 5))",
+                  "name": "series_rating_check"
+                }
+              ],
+              "columns": {
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "rating": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "series_pkey"
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "name"
+                  ],
+                  "name": "series_name_key"
+                }
+              ]
             },
             "sessions": {
               "columns": {
@@ -746,7 +937,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ca5004837708868c8f4a6066a89b6d26e41e070f79f13fc69cc3cb423bec67c8"
+    "storageHash": "90e4c42db5add0f8391e851c5fa0beabf608f074c580561ebfbb338dfe58099a"
   },
   "capabilities": {
     "postgres": {

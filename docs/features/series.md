@@ -1,7 +1,7 @@
 **Series**
 
 *Date:* 2026-12-16
-*Status:* Not started. Tags and the [Type filter](type_filter.md) come first
+*Status:* In progress. Started PR 1 on 2026-12-18
 
 ## Goal
 
@@ -9,7 +9,7 @@ I want a series to show up as one card on the main page, with a cloth cover that
 
 ## Plan so far
 
-Claude helped me work out the tables and the build order. I still have to answer the questions further down.
+Claude helped me work out the tables and the build order. I answered the open questions on 2026-12-18 and ran the plan by the architect review before starting.
 
 ### Database
 
@@ -24,26 +24,38 @@ A series needs its own table instead of being a tag. A tag is only a label, but 
 - `series_id`
 - `series_position`, which allows decimals for novellas like 2.5
 
-Deleting a series keeps its books. `onDelete: SetNull` only empties `series_id`, so the delete route has to clear `series_position` in the same transaction.
+Deleting a series keeps its books. `onDelete: SetNull` only empties `series_id`, so the delete route has to clear `series_position` in the same transaction. A check on `books` makes sure a book can't have a number without a series, so if the route forgets, the delete fails instead of leaving a stray number behind.
+
+The book form sends `series: { name, position }` on `POST /books` and `PATCH /books/:id`, the same way it sends tags. The server matches the name to an existing series without caring about capitalization and keeps that series' spelling. Renaming a series happens on its own page since it changes every book in it. On `PATCH`, the object replaces the series and number together, so leaving out `position` clears the number. `series: null` takes the book out of its series.
+
+A series stays when its last book leaves so its rating isn't lost. `GET /series` only lists series that still have books. It sends `{ id, name, bookCount }` so the main page can tell a one book series apart from a longer one where a filter only matched one book.
 
 ### Main page
 
 - The series card is a stacked cloth cover that uses the first book's color and emblem.
 - A series with only one book in my tracker shows as a normal book card. The book's own page links to the series.
-- `GET /books` needs a fixed sort order so the cards don't move around.
+- `GET /books` sorts by author, then title, then id (#89), so the cards don't move around.
+- A title search shows single books. Genres and the other filters show the series card if any of its books match, with a label like "1 matching book".
 - The client does the grouping. That works while `GET /books` sends every book, but pagination (#24) could split a series across two pages.
 
 ## Build order
 
 Each one is its own PR.
 
-1. [ ] `series` table, the new `books` columns, and the routes
+1. [ ] `series` table, the new `books` columns, series on the book routes, and `GET /series`
 2. [ ] Series name and number on the book form, with suggestions like genre has
-3. [ ] Series page at `/series/:id` with the books in order and the overall rating
-4. [ ] Stacked cover and grouping on the main page
-5. [ ] Series option in the Type filter
+3. [ ] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
+4. [ ] Series page at `/series/:id` with the books in order, my overall score, and the average of the books
+5. [ ] Stacked cover and grouping on the main page
+6. [ ] Series option in the Type filter
 
-## Questions to answer before I build it
+I moved the series page routes out of the first PR so they ship with the page that uses them.
 
-- Is the series rating my own score or an average of the books? Claude suggested my own, since a series can be better or worse than its parts. The page could show the average next to it.
-- What shows up when I search or filter? If I search "Harrow" and get a card called "The Locked Tomb", it looks like the wrong result. One idea is that a title search shows single books. Genres and filters would show the series card if any of its books match, with a label like "1 matching book".
+## Decisions
+
+- The series rating is my own score, since a series can be better or worse than its parts. The series page shows it with the average of the books next to it. It's fun to see what I thought overall next to how the books did one by one.
+- A title search shows single books. If I search "Harrow" and get a card called "The Locked Tomb", it looks like the wrong result. Genres and the other filters show the series card with a label like "1 matching book".
+
+## Still open
+
+- For a book I've reread, which rating goes into the series average? The latest one or all of them? I'll decide before the series page routes.

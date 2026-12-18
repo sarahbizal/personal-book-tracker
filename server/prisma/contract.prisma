@@ -9,10 +9,15 @@ model Books {
   readStatus    String    @default("want to read") @map("read_status")
   emblem        String?
   synopsis      String?
+  seriesId       Int?      @map("series_id")
+  seriesPosition Float?    @map("series_position")
+  series         Series?   @relation(fields: [seriesId], references: [id], onDelete: SetNull, map: "books_series_id_fkey")
   ratings       Ratings[]
   bookTags      BookTags[]
 
   @@check(expression: "(read_status = ANY (ARRAY['want to read'::text, 'reading'::text, 'read'::text]))", map: "books_read_status_check")
+  @@check(expression: "(series_position > (0)::double precision)", map: "books_series_position_check")
+  @@check(expression: "((series_position IS NULL) OR (series_id IS NOT NULL))", map: "books_series_position_needs_series_check")
   @@map("books")
 }
 
@@ -50,6 +55,16 @@ model BookTags {
 
   @@id([bookId, tagId], map: "book_tags_pkey")
   @@map("book_tags")
+}
+
+model Series {
+  id     Int     @id(map: "series_pkey") @default(autoincrement())
+  name   String  @unique(map: "series_name_key")
+  rating Int?
+  books  Books[]
+
+  @@check(expression: "((rating >= 1) AND (rating <= 5))", map: "series_rating_check")
+  @@map("series")
 }
 
 model Sessions {
