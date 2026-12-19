@@ -32,7 +32,7 @@ A series stays when its last book leaves so its rating isn't lost. `GET /series`
 
 ### Main page
 
-- The series card is a stacked cloth cover that uses the first book's color and emblem.
+- The series card is a stacked cloth cover that uses the color and emblem of the lowest-numbered book on the page. A filter that hides book 1 shows the next one's cover. It's labeled "Series · 3 books", or "Series · 1 matching book" when a filter matches only some of them. The stack is always three layers, however many books the series has, so a long series doesn't get crowded.
 - A series with only one book in my tracker shows as a normal book card. The book's own page links to the series.
 - `GET /books` sorts by author, then title, then id (#89), so the cards don't move around.
 - A title search shows single books. Genres and the other filters show the series card if any of its books match, with a label like "1 matching book".
@@ -49,7 +49,7 @@ Each one is its own PR.
 5. [x] Editing on the series page: my score, renaming, and deleting
 6. [x] Overall review for the series on the server: a private `review` column, sent only to me
 7. [x] Overall review in the Edit series form and on the series page. It doesn't show on the book pages
-8. [ ] Stacked cover and grouping on the main page
+8. [x] Stacked cover and grouping on the main page
 9. [ ] Series option in the Type filter
 
 I moved the series page routes out of the first PR so they ship with the page that uses them. I also split the series page in two so showing it and editing it are separate PRs.

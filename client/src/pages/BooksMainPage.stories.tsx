@@ -11,6 +11,7 @@ import { AuthContext } from "../components/auth/AuthContext";
 import type { Book } from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 import BooksMainPage from "./BooksMainPage";
+import SeriesPage from "./SeriesPage";
 
 interface PageArgs {
   previousPath: string;
@@ -18,6 +19,8 @@ interface PageArgs {
   booksFail: boolean;
   genresFail: boolean;
   tagsFail: boolean;
+  withSeries: boolean;
+  seriesFail: boolean;
 }
 
 const base = {
@@ -54,6 +57,22 @@ const BOOKS: (Book & { stars: number })[] = [
   },
 ];
 
+//Dune and Dune Messiah in one series, for the stories that set withSeries
+const SERIES_BOOKS: typeof BOOKS = [
+  { ...BOOKS[0], seriesId: 1, seriesPosition: 1 },
+  {
+    ...base,
+    id: 4,
+    title: "Dune Messiah",
+    author: "Frank Herbert",
+    genre: "Sci-fi",
+    stars: 4,
+    seriesId: 1,
+    seriesPosition: 2,
+  },
+  ...BOOKS.slice(1),
+];
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 
@@ -63,7 +82,10 @@ const fakeServer =
     booksFail,
     genresFail,
     tagsFail,
-  }: Pick<PageArgs, "booksFail" | "genresFail" | "tagsFail">) =>
+    withSeries = false,
+    seriesFail = false,
+  }: Pick<PageArgs, "booksFail" | "genresFail" | "tagsFail"> &
+    Partial<Pick<PageArgs, "withSeries" | "seriesFail">>) =>
   async (input: RequestInfo | URL) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname.endsWith("/genres") && genresFail) {
@@ -75,7 +97,24 @@ const fakeServer =
       return json([{ type: "mood", name: "Gothic" }]);
     }
     if (url.pathname.endsWith("/finished-years")) return json([2025]);
-    if (url.pathname.endsWith("/series")) return json([]);
+    if (url.pathname.endsWith("/series/1")) {
+      return json({
+        id: 1,
+        name: "Dune Chronicles",
+        rating: null,
+        review: null,
+        averageRating: null,
+        books: [],
+      });
+    }
+    if (url.pathname.endsWith("/series") && seriesFail) {
+      return json({ error: "Series went wrong" }, 500);
+    }
+    if (url.pathname.endsWith("/series")) {
+      return json(
+        withSeries ? [{ id: 1, name: "Dune Chronicles", bookCount: 2 }] : [],
+      );
+    }
     if (url.pathname.endsWith("/books/1")) {
       return json({ ...BOOKS[0], ratings: [], tags: [], series: null });
     }
@@ -85,7 +124,7 @@ const fakeServer =
     const stars = url.searchParams.get("rating");
     const tag = url.searchParams.get("tag");
     return json(
-      BOOKS.filter(
+      (withSeries ? SERIES_BOOKS : BOOKS).filter(
         (book) =>
           book.title.toLowerCase().includes(title) &&
           (!genre || book.genre === genre) &&
@@ -116,6 +155,8 @@ const meta: Meta<PageArgs> = {
     booksFail: false,
     genresFail: false,
     tagsFail: false,
+    withSeries: false,
+    seriesFail: false,
   },
   beforeEach: ({ args }) => {
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
@@ -133,6 +174,7 @@ const meta: Meta<PageArgs> = {
           <Route path="/" element={<BooksMainPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route path="/before" element={<p>The page before</p>} />
+          <Route path="/series/:id" element={<SeriesPage />} />
         </Routes>
       </MemoryRouter>
     </AuthContext>
@@ -342,5 +384,57 @@ export const TagsFail: Story = {
     await expectBooks(canvas, ["Dune", "Network Effect", "Emma"]);
     await expect(canvas.getByLabelText("Type")).toHaveDisplayValue("Any");
     await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+export const GroupsSeries: Story = {
+  args: { withSeries: true },
+  play: async ({ canvas, userEvent }) => {
+    await expectBooks(canvas, ["Dune Chronicles", "Network Effect", "Emma"]);
+    await expect(canvas.getByText("Series · 2 books")).toBeVisible();
+
+    await userEvent.selectOptions(canvas.getByLabelText("Stars"), "4 stars");
+    await expectBooks(canvas, ["Dune Chronicles", "Network Effect"]);
+    await expect(canvas.getByText("Series · 1 matching book")).toBeVisible();
+
+    await userEvent.click(
+      canvas.getByRole("link", { name: /Dune Chronicles/ }),
+    );
+    await expectAddress(canvas, "/series/1");
+  },
+};
+
+export const TitleSearchShowsSeriesBooks: Story = {
+  args: { withSeries: true, path: "/?title=dune" },
+  play: async ({ canvas }) => {
+    await expectBooks(canvas, ["Dune", "Dune Messiah"]);
+  },
+};
+
+export const SeriesFailStillShowsBooks: Story = {
+  args: { withSeries: true, seriesFail: true },
+  play: async ({ canvas }) => {
+    await expectBooks(canvas, [
+      "Dune",
+      "Dune Messiah",
+      "Network Effect",
+      "Emma",
+    ]);
+    await expect(canvas.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+export const BackFromSeriesKeepsFilters: Story = {
+  args: { withSeries: true, path: "/?rating=4" },
+  play: async ({ canvas, userEvent }) => {
+    await expectBooks(canvas, ["Dune Chronicles", "Network Effect"]);
+    await userEvent.click(
+      canvas.getByRole("link", { name: /Dune Chronicles/ }),
+    );
+    await userEvent.click(
+      await canvas.findByRole("link", { name: "Back to all books" }),
+    );
+    await expectAddress(canvas, "/?rating=4");
+    await expectBooks(canvas, ["Dune Chronicles", "Network Effect"]);
   },
 };

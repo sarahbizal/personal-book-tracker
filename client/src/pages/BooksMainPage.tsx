@@ -1,9 +1,8 @@
-import type { Book, BookFilters, NewBook } from "../types/book";
+import type { Book, BookFilters, NewBook, SeriesSummary } from "../types/book";
 import BookGrid from "../components/books/BookGrid";
 import AddBookButton from "../components/books/AddBookButton";
 import AddBookForm from "../components/books/AddBookForm";
 import FilterBar from "../components/books/FilterBar";
-import { useSeries } from "../components/books/useSeries";
 import { useTags } from "../components/books/useTags";
 import Modal from "../components/layout/Modal";
 import { useEffect, useState } from "react";
@@ -33,7 +32,9 @@ function BooksMainPage() {
   const query = toSearchParams(listQuery).toString();
   //The query that books or booksError belongs to
   const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
-  const isLoading = loadedQuery !== query;
+  //null until GET /series first answers, so series cards don't start out as single books and then jump
+  const [seriesList, setSeriesList] = useState<SeriesSummary[] | null>(null);
+  const isLoading = loadedQuery !== query || seriesList === null;
   //Goes up to load the same list again
   const [reloadCount, setReloadCount] = useState(0);
   const tags = useTags(true, reloadCount);
@@ -44,7 +45,6 @@ function BooksMainPage() {
   const [isAddingBook, setIsAddingBook] = useState(false);
   //Closes the modal right away if a 401 logs me out. The dialog's close event then resets isAddingBook through onClose
   const showAddBookModal = isAdmin === true && isAddingBook;
-  const seriesSuggestions = useSeries(showAddBookModal);
 
   useEffect(() => {
     //A newer search, genre or filter (or closing the page) sets ignore, so a slower older response is dropped
@@ -73,6 +73,29 @@ function BooksMainPage() {
       ignore = true;
     };
   }, [query, reloadCount]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    const loadSeriesList = async () => {
+      try {
+        const data = await fetchJson<SeriesSummary[]>("/series");
+        if (!ignore) {
+          setSeriesList(data);
+        }
+      } catch {
+        //Not worth hiding the books over. They show as single cards instead
+        if (!ignore) {
+          setSeriesList((prev) => prev ?? []);
+        }
+      }
+    };
+    loadSeriesList();
+
+    return () => {
+      ignore = true;
+    };
+  }, [reloadCount]);
 
   useEffect(() => {
     let ignore = false;
@@ -196,7 +219,14 @@ function BooksMainPage() {
   } else if (books.length === 0) {
     content = <p>No books found</p>;
   } else {
-    content = <BookGrid books={books} />;
+    content = (
+      <BookGrid
+        books={books}
+        series={seriesList ?? []}
+        //A title search is looking for one book, so it shows the books themselves
+        isGroupingSeries={!listQuery.title}
+      />
+    );
   }
 
   return (
@@ -236,7 +266,8 @@ function BooksMainPage() {
       >
         <AddBookForm
           genres={genres}
-          seriesNames={seriesSuggestions.map((series) => series.name)}
+          //Already reloads after each new book, so the form doesn't need to ask again
+          seriesNames={(seriesList ?? []).map((series) => series.name)}
           tagSuggestions={tags}
           onSubmit={handleAddBook}
           onCancel={handleCloseAddBook}
