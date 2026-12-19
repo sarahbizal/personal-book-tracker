@@ -29,6 +29,8 @@ export const Primary: Story = {
         readStatus: "read",
         emblem: null,
         synopsis: null,
+        seriesId: null,
+        seriesPosition: null,
       },
       {
         id: 2,
@@ -38,6 +40,8 @@ export const Primary: Story = {
         readStatus: "want to read",
         emblem: "teacup",
         synopsis: null,
+        seriesId: null,
+        seriesPosition: null,
       },
     ],
   },

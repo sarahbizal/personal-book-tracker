@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toBookBody, toNewRating, toTags } from "../../bookForm";
+import { toBookBody, toNewRating, toSeries, toTags } from "../../bookForm";
 import { todayLocal } from "../../dates";
 import type {
   BookFormValues,
@@ -16,6 +16,7 @@ import TagFields from "./TagFields";
 
 interface AddBookFormProps {
   genres: string[];
+  seriesNames: string[];
   tagSuggestions: Tag[];
   onSubmit: (book: NewBook) => Promise<void>;
   onCancel: () => void;
@@ -23,6 +24,7 @@ interface AddBookFormProps {
 
 function AddBookForm({
   genres,
+  seriesNames,
   tagSuggestions,
   onSubmit,
   onCancel,
@@ -34,6 +36,8 @@ function AddBookForm({
     readStatus: "want to read",
     emblem: null,
     synopsis: "",
+    seriesName: "",
+    seriesPosition: "",
   });
   const [tagValues, setTagValues] = useState<TagFormValues>({
     tags: [],
@@ -60,11 +64,13 @@ function AddBookForm({
     const newRating =
       book.readStatus === "read" ? toNewRating(rating) : undefined;
     const tags = toTags(tagValues);
+    const series = toSeries(book);
 
     try {
       await onSubmit({
         ...toBookBody(book),
         ...(tags.length > 0 && { tags }),
+        ...(series && { series }),
         ...(newRating && { rating: newRating }),
       });
     } catch (err) {
@@ -76,7 +82,12 @@ function AddBookForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-7">
-      <BookFields values={book} genres={genres} onChange={setBook} />
+      <BookFields
+        values={book}
+        genres={genres}
+        seriesNames={seriesNames}
+        onChange={setBook}
+      />
       <TagFields
         values={tagValues}
         suggestions={tagSuggestions}

@@ -3,7 +3,13 @@ import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, spyOn, waitFor, within } from "storybook/test";
 import { AuthContext } from "../components/auth/AuthContext";
 import { EMBLEM_PATHS } from "../components/books/clothCovers";
-import type { BookWithRatings, Rating, ReadStatus, Tag } from "../types/book";
+import type {
+  BookWithRatings,
+  Rating,
+  ReadStatus,
+  Series,
+  Tag,
+} from "../types/book";
 import BookDetailPage from "./BookDetailPage";
 
 interface PageArgs {
@@ -12,6 +18,7 @@ interface PageArgs {
   readStatus: ReadStatus;
   ratings: Rating[];
   tags: Tag[];
+  series: Series | null;
   patchFails: boolean;
   deleteResult: "works" | "fails" | "already gone";
   reloadAfterSave: "works" | "fails" | "never finishes";
@@ -25,6 +32,7 @@ function fakeServer({
   readStatus,
   ratings: startingRatings,
   tags,
+  series: startingSeries,
   patchFails,
   deleteResult,
   reloadAfterSave,
@@ -38,8 +46,11 @@ function fakeServer({
     readStatus,
     emblem: null,
     synopsis: null,
+    seriesId: startingSeries?.id ?? null,
+    seriesPosition: startingSeries ? 1 : null,
     ratings: startingRatings,
     tags,
+    series: startingSeries,
   };
 
   return async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -47,6 +58,8 @@ function fakeServer({
     if (url.endsWith("/genres")) return json(["Sci-fi"]);
     if (url.endsWith("/tags"))
       return json([{ type: "trope", name: "Chosen one" }]);
+    if (url.endsWith("/series"))
+      return json([{ id: 1, name: "Dune Chronicles", bookCount: 1 }]);
     const ratingId = Number(url.match(/\/ratings\/(\d+)$/)?.[1]);
     if (ratingId && init?.method === "DELETE") {
       if (deleteResult === "fails") {
@@ -78,10 +91,19 @@ function fakeServer({
     if (!url.endsWith("/books/1")) return json({ error: "Not found" }, 404);
     if (init?.method === "PATCH") {
       if (patchFails) return json({ error: "Something went wrong" }, 500);
-      const { rating, ...changes } = JSON.parse(String(init.body));
+      const { rating, series, ...changes } = JSON.parse(String(init.body));
       book = {
         ...book,
         ...changes,
+        //Like the real server, which keeps an existing series' spelling and only sends the name in a GET
+        ...(series !== undefined && {
+          series:
+            series &&
+            (book.series?.name.toLowerCase() === series.name.toLowerCase()
+              ? book.series
+              : { id: 2, name: series.name, rating: null }),
+          seriesPosition: series?.position ?? null,
+        }),
         ratings: rating
           ? [
               ...book.ratings,
@@ -96,9 +118,15 @@ function fakeServer({
             ]
           : book.ratings,
       };
+      book = { ...book, seriesId: book.series?.id ?? null };
       isSaved = true;
-      //The real PATCH sends the book without its ratings or tags. JSON drops undefined fields
-      return json({ ...book, ratings: undefined, tags: undefined });
+      //The real PATCH sends the book without its ratings, tags, or series. JSON drops undefined fields
+      return json({
+        ...book,
+        ratings: undefined,
+        tags: undefined,
+        series: undefined,
+      });
     }
     if (isSaved && reloadAfterSave === "fails") throw new TypeError();
     if (isSaved && reloadAfterSave === "never finishes") {
@@ -119,6 +147,7 @@ const meta: Meta<PageArgs> = {
     readStatus: "read",
     ratings: [],
     tags: [],
+    series: null,
     patchFails: false,
     deleteResult: "works",
     reloadAfterSave: "works",
@@ -202,6 +231,77 @@ export const ReopenBeforeReload: Story = {
     await userEvent.click(editButton);
 
     await expect(canvas.getByLabelText("Title")).toHaveValue("Dune Messiah");
+  },
+};
+
+//The response has no series name, so this only passes if the page keeps the one I sent
+export const ReopenKeepsNewSeries: Story = {
+  args: { reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    const editButton = await canvas.findByRole("button", { name: "Edit book" });
+    await userEvent.click(editButton);
+    const series = canvas.getByLabelText("Series name (optional)");
+    await waitFor(() =>
+      expect(
+        [...(series as HTMLInputElement).list!.options].map(
+          (option) => option.value,
+        ),
+      ).toEqual(["Dune Chronicles"]),
+    );
+    await userEvent.type(series, "Dune Chronicles");
+    await userEvent.type(canvas.getByLabelText("Number in series (optional)"), "1");
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByText("Dune Chronicles #1")).toBeVisible();
+
+    await userEvent.click(editButton);
+    await expect(canvas.getByLabelText("Series name (optional)")).toHaveValue(
+      "Dune Chronicles",
+    );
+    await expect(canvas.getByLabelText("Number in series (optional)")).toHaveValue(1);
+  },
+};
+
+//Typing the name in lowercase keeps the saved spelling, like the server does
+export const ReopenKeepsSeriesSpelling: Story = {
+  args: {
+    series: { id: 1, name: "Dune Chronicles", rating: null },
+    reloadAfterSave: "never finishes",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByText("Dune Chronicles #1")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Edit book" }));
+    const series = canvas.getByLabelText("Series name (optional)");
+    await userEvent.clear(series);
+    await userEvent.type(series, "dune chronicles");
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await expect(canvas.getByText("Dune Chronicles #1")).toBeVisible();
+  },
+};
+
+export const RemovingSeriesHidesItRightAway: Story = {
+  args: {
+    series: { id: 1, name: "Dune Chronicles", rating: null },
+    reloadAfterSave: "never finishes",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit book" }),
+    );
+    await userEvent.clear(canvas.getByLabelText("Series name (optional)"));
+    await userEvent.clear(canvas.getByLabelText("Number in series (optional)"));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await expect(canvas.queryByText(/Dune Chronicles/)).not.toBeInTheDocument();
   },
 };
 

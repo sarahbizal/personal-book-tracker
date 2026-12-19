@@ -1,5 +1,6 @@
 import type {
   BookFormValues,
+  BookSeries,
   NewBook,
   NewRating,
   Rating,
@@ -10,7 +11,7 @@ import type {
 
 export function toBookBody(
   values: BookFormValues,
-): Omit<NewBook, "rating" | "tags"> {
+): Omit<NewBook, "rating" | "tags" | "series"> {
   return {
     title: values.title.trim(),
     author: values.author.trim(),
@@ -19,6 +20,15 @@ export function toBookBody(
     emblem: values.emblem,
     synopsis: values.synopsis.trim() || null,
   };
+}
+
+//null when the name is blank. A number without a name can't happen, since the form requires the name then
+export function toSeries(values: BookFormValues): BookSeries | null {
+  const name = values.seriesName.trim();
+  if (!name) return null;
+  return values.seriesPosition
+    ? { name, position: Number(values.seriesPosition) }
+    : { name };
 }
 
 //The server ignores capitalization too, so "cozy" and "Cozy" are the same tag

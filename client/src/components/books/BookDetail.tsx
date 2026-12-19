@@ -43,6 +43,13 @@ function BookDetail({
           <p className="text-muted max-w-full wrap-break-word">
             {book.genre} · {book.readStatus}
           </p>
+          {/* Becomes a link once the series page exists */}
+          {book.series && (
+            <p className="text-muted max-w-full wrap-break-word">
+              {book.series.name}
+              {book.seriesPosition !== null && ` #${book.seriesPosition}`}
+            </p>
+          )}
           {(onEditBook || onAddRating) && (
             <div className="flex flex-wrap gap-3">
               {onEditBook && (

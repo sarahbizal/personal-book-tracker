@@ -10,7 +10,10 @@ const book = {
   readStatus: "read" as const,
   emblem: null,
   synopsis: null,
+  seriesId: null,
+  seriesPosition: null,
   tags: [],
+  series: null,
 };
 
 const noSections = { liked: null, disliked: null, moreLess: null };
@@ -153,6 +156,35 @@ export const NoRatings: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No ratings yet")).toBeVisible();
+  },
+};
+
+export const InSeries: Story = {
+  args: {
+    book: {
+      ...book,
+      seriesId: 1,
+      seriesPosition: 2.5,
+      series: { id: 1, name: "The Locked Tomb", rating: null },
+      ratings: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("The Locked Tomb #2.5")).toBeVisible();
+  },
+};
+
+export const InSeriesWithoutNumber: Story = {
+  args: {
+    book: {
+      ...book,
+      seriesId: 1,
+      series: { id: 1, name: "The Locked Tomb", rating: null },
+      ratings: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("The Locked Tomb")).toBeVisible();
   },
 };
 

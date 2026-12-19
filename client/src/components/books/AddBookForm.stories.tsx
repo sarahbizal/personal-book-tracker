@@ -7,6 +7,7 @@ const meta: Meta<typeof AddBookForm> = {
   component: AddBookForm,
   args: {
     genres: ["Fantasy", "Mystery"],
+    seriesNames: ["Discworld", "The Locked Tomb"],
     tagSuggestions: [
       { type: "trope", name: "Found family" },
       { type: "mood", name: "Cozy" },
@@ -40,6 +41,32 @@ export const SubmitBook: Story = {
       emblem: null,
       synopsis: null,
       rating: { dateFinished: todayLocal() },
+    });
+  },
+};
+
+export const SubmitWithSeries: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.type(canvas.getByLabelText("Title"), "Harrow the Ninth");
+    await userEvent.type(canvas.getByLabelText("Author"), "Tamsyn Muir");
+    await userEvent.type(canvas.getByLabelText("Genre"), "Fantasy");
+    await userEvent.type(
+      canvas.getByLabelText("Series name (optional)"),
+      " The Locked Tomb ",
+    );
+    await userEvent.type(canvas.getByLabelText("Number in series (optional)"), "2");
+    await userEvent.click(canvas.getByRole("button", { name: "Add book" }));
+
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      title: "Harrow the Ninth",
+      author: "Tamsyn Muir",
+      genre: "Fantasy",
+      readStatus: "want to read",
+      emblem: null,
+      synopsis: null,
+      series: { name: "The Locked Tomb", position: 2 },
     });
   },
 };

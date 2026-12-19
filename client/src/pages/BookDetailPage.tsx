@@ -7,17 +7,31 @@ import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
+import { useSeries } from "../components/books/useSeries";
 import { useTags } from "../components/books/useTags";
 import ErrorMessage from "../components/layout/ErrorMessage";
 import Modal from "../components/layout/Modal";
 import type {
   Book,
   BookChanges,
+  BookSeries,
   BookWithRatings,
   NewRating,
   Rating,
   RatingChanges,
+  Series,
 } from "../types/book";
+
+//The PATCH response only has the series id. The same id keeps the old name, since the server keeps a series' spelling
+function seriesAfterSave(
+  prev: Series | null,
+  seriesId: number | null,
+  sent: BookSeries | null | undefined,
+): Series | null {
+  if (seriesId === null) return null;
+  if (prev?.id === seriesId) return prev;
+  return { id: seriesId, name: sent?.name ?? "", rating: null };
+}
 
 interface BookLoaderProps {
   id: string;
@@ -32,6 +46,7 @@ function BookLoader({ id }: BookLoaderProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isAddingRating, setIsAddingRating] = useState(false);
   const tagSuggestions = useTags(isAdmin === true && isEditing);
+  const seriesSuggestions = useSeries(isAdmin === true && isEditing);
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -104,10 +119,15 @@ function BookLoader({ id }: BookLoaderProps) {
         body: changes,
       });
       //Reopening the form before the reload finishes would otherwise start from the old values and save them back.
-      //The response has no ratings or tags, so until then the old ratings stay and the tags are the ones I sent
+      //The response has no ratings, tags, or series name, so until then the old ratings stay and the tags are the ones I sent
       setBook(
         (prev) =>
-          prev && { ...prev, ...saved, tags: changes.tags ?? prev.tags },
+          prev && {
+            ...prev,
+            ...saved,
+            tags: changes.tags ?? prev.tags,
+            series: seriesAfterSave(prev.series, saved.seriesId, changes.series),
+          },
       );
       setIsEditing(false);
       setIsAddingRating(false);
@@ -214,7 +234,9 @@ function BookLoader({ id }: BookLoaderProps) {
         <EditBookForm
           book={book}
           tags={book.tags}
+          seriesName={book.series?.name ?? null}
           genres={genres}
+          seriesNames={seriesSuggestions.map((series) => series.name)}
           tagSuggestions={tagSuggestions}
           onSubmit={handleSave}
           onCancel={handleCloseEdit}
