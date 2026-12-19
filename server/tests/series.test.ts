@@ -498,3 +498,97 @@ describe("DELETE /series/:id", () => {
     expect((await savedBook(id)).series.name).toBe("Zz Viewer Delete");
   });
 });
+
+describe("series review", () => {
+  it("saves, changes, and clears a review on its own", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Reviewed" } }),
+    );
+    const saved = await patchSeries(seriesId, { review: "Loved it.\n\nAll of it." });
+    expect(saved.status).toBe(200);
+    expect(saved.body.review).toBe("Loved it.\n\nAll of it.");
+
+    const changed = await patchSeries(seriesId, { review: "Changed my mind" });
+    expect(changed.status).toBe(200);
+    const page = await admin.get(`/api/v1/series/${seriesId}`);
+    expect(page.body.review).toBe("Changed my mind");
+
+    await patchSeries(seriesId, { review: null });
+    expect((await admin.get(`/api/v1/series/${seriesId}`)).body.review).toBeNull();
+  });
+
+  it("sends the review to me and null to viewers, and isn't cached", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Private" } }),
+    );
+    await patchSeries(seriesId, { review: "Zz private thoughts" });
+
+    const mine = await admin.get(`/api/v1/series/${seriesId}`);
+    expect(mine.body.review).toBe("Zz private thoughts");
+    expect(mine.headers["cache-control"]).toBe("private, no-store");
+
+    const viewers = await request(server).get(`/api/v1/series/${seriesId}`);
+    expect(viewers.body.review).toBeNull();
+    expect(JSON.stringify(viewers.body)).not.toContain("Zz private thoughts");
+    expect(viewers.headers["cache-control"]).toBe("private, no-store");
+  });
+
+  it("never shows on a book's page, even for me", async () => {
+    const id = await createBook({ series: { name: "Zz Book Page" } });
+    await patchSeries(await seriesIdOf(id), { review: "Zz series only" });
+
+    for (const client of [admin, request(server)]) {
+      const book = await client.get(`/api/v1/books/${id}`);
+      expect(Object.keys(book.body.series).sort()).toEqual([
+        "id",
+        "name",
+        "rating",
+      ]);
+      expect(JSON.stringify(book.body)).not.toContain("Zz series only");
+    }
+  });
+
+  it("saves the review together with the name and score", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz All Three" } }),
+    );
+    const res = await patchSeries(seriesId, {
+      name: "Zz All Three Renamed",
+      rating: 3,
+      review: "Zz all at once",
+    });
+    expect(res.status).toBe(200);
+    expect((await admin.get(`/api/v1/series/${seriesId}`)).body).toMatchObject({
+      name: "Zz All Three Renamed",
+      rating: 3,
+      review: "Zz all at once",
+    });
+  });
+
+  it.each([
+    ["a NUL character", "zz\0"],
+    ["a review that isn't text", 5],
+  ])("rejects %s and keeps the old review", async (_case, review) => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Nul Review" } }),
+    );
+    await patchSeries(seriesId, { review: "Kept" });
+    const res = await patchSeries(seriesId, { review });
+    expect(res.status).toBe(400);
+    expect(res.body.details.fieldErrors.review).toBeDefined();
+    expect((await admin.get(`/api/v1/series/${seriesId}`)).body.review).toBe(
+      "Kept",
+    );
+  });
+
+  it("returns 401 for viewers and saves nothing", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Viewer Review" } }),
+    );
+    const res = await request(server)
+      .patch(`/api/v1/series/${seriesId}`)
+      .send({ review: "Not mine" });
+    expect(res.status).toBe(401);
+    expect((await admin.get(`/api/v1/series/${seriesId}`)).body.review).toBeNull();
+  });
+});
