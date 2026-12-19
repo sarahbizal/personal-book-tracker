@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, fn, within } from "storybook/test";
 import BookDetail from "./BookDetail";
 
@@ -20,6 +21,13 @@ const noSections = { liked: null, disliked: null, moreLess: null };
 
 const meta: Meta<typeof BookDetail> = {
   component: BookDetail,
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
 };
 export default meta;
 
@@ -170,7 +178,9 @@ export const InSeries: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("The Locked Tomb #2.5")).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: "The Locked Tomb #2.5" }),
+    ).toHaveAttribute("href", "/series/1");
   },
 };
 

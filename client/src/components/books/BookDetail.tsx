@@ -1,3 +1,4 @@
+import { Link, useLocation } from "react-router";
 import feather from "../../assets/feather.svg";
 import type { BookWithRatings, Rating } from "../../types/book";
 import Button from "../layout/Button";
@@ -21,6 +22,7 @@ function BookDetail({
   onEditRating,
   isEditDisabled = false,
 }: BookDetailProps) {
+  const { state } = useLocation();
   //The firebird leaves a feather on my favorites. One 5 star read is enough, even if a reread got less
   const hasFeather = book.ratings.some((rating) => rating.rating === 5);
 
@@ -43,12 +45,16 @@ function BookDetail({
           <p className="text-muted max-w-full wrap-break-word">
             {book.genre} · {book.readStatus}
           </p>
-          {/* Becomes a link once the series page exists */}
           {book.series && (
-            <p className="text-muted max-w-full wrap-break-word">
+            <Link
+              to={`/series/${book.series.id}`}
+              //Keeps the list search I came from, so "Back to all books" still returns to it
+              state={state}
+              className="max-w-full underline underline-offset-4 wrap-break-word"
+            >
               {book.series.name}
               {book.seriesPosition !== null && ` #${book.seriesPosition}`}
-            </p>
+            </Link>
           )}
           {(onEditBook || onAddRating) && (
             <div className="flex flex-wrap gap-3">
