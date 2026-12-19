@@ -20,7 +20,13 @@ interface PageArgs {
   tagsFail: boolean;
 }
 
-const base = { readStatus: "read" as const, emblem: null, synopsis: null };
+const base = {
+  readStatus: "read" as const,
+  emblem: null,
+  synopsis: null,
+  seriesId: null,
+  seriesPosition: null,
+};
 const BOOKS: (Book & { stars: number })[] = [
   {
     ...base,
@@ -69,8 +75,9 @@ const fakeServer =
       return json([{ type: "mood", name: "Gothic" }]);
     }
     if (url.pathname.endsWith("/finished-years")) return json([2025]);
+    if (url.pathname.endsWith("/series")) return json([]);
     if (url.pathname.endsWith("/books/1")) {
-      return json({ ...BOOKS[0], ratings: [], tags: [] });
+      return json({ ...BOOKS[0], ratings: [], tags: [], series: null });
     }
     if (booksFail) return json({ error: "Something went wrong" }, 500);
     const title = url.searchParams.get("title")?.toLowerCase() ?? "";

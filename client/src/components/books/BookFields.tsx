@@ -1,15 +1,32 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { BookFormValues, ReadStatus } from "../../types/book";
 import EmblemPicker from "./EmblemPicker";
 
 interface BookFieldsProps {
   values: BookFormValues;
   genres: string[];
+  seriesNames: string[];
   onChange: (values: BookFormValues) => void;
 }
 
-function BookFields({ values, genres, onChange }: BookFieldsProps) {
+function BookFields({
+  values,
+  genres,
+  seriesNames,
+  onChange,
+}: BookFieldsProps) {
   const genresListId = useId();
+  const seriesListId = useId();
+  const seriesNameRef = useRef<HTMLInputElement>(null);
+  const needsSeriesName =
+    values.seriesPosition !== "" && !values.seriesName.trim();
+
+  //A plain required would say "fill out this field" on a box labeled optional
+  useEffect(() => {
+    seriesNameRef.current?.setCustomValidity(
+      needsSeriesName ? "Add the series name for this number" : "",
+    );
+  }, [needsSeriesName]);
 
   return (
     <fieldset className="flex min-w-0 flex-col gap-4">
@@ -63,6 +80,39 @@ function BookFields({ values, genres, onChange }: BookFieldsProps) {
             <option value="reading">Reading</option>
             <option value="read">Read</option>
           </select>
+        </label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+        <label className="field-label">
+          Series name (optional)
+          <input
+            ref={seriesNameRef}
+            type="text"
+            maxLength={200}
+            list={seriesListId}
+            value={values.seriesName}
+            onChange={(e) =>
+              onChange({ ...values, seriesName: e.target.value })
+            }
+          />
+        </label>
+        <datalist id={seriesListId}>
+          {seriesNames.map((item) => (
+            <option key={item} value={item} />
+          ))}
+        </datalist>
+        <label className="field-label">
+          Number in series (optional)
+          <input
+            type="number"
+            min="0.01"
+            max="10000"
+            step="any"
+            value={values.seriesPosition}
+            onChange={(e) =>
+              onChange({ ...values, seriesPosition: e.target.value })
+            }
+          />
         </label>
       </div>
       <label className="field-label">

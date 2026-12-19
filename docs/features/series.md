@@ -42,8 +42,8 @@ A series stays when its last book leaves so its rating isn't lost. `GET /series`
 
 Each one is its own PR.
 
-1. [ ] `series` table, the new `books` columns, series on the book routes, and `GET /series`
-2. [ ] Series name and number on the book form, with suggestions like genre has
+1. [x] `series` table, the new `books` columns, series on the book routes, and `GET /series`
+2. [x] Series name and number on the book form, with suggestions like genre has
 3. [ ] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
 4. [ ] Series page at `/series/:id` with the books in order, my overall score, and the average of the books
 5. [ ] Stacked cover and grouping on the main page

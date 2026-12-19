@@ -11,14 +11,17 @@ const unchanged = {
   emblem: null,
   synopsis: null,
 };
-const noTags = { ...unchanged, tags: [] };
+const noTags = { ...unchanged, tags: [], series: null };
+const savedBook = { id: 1, ...unchanged, seriesId: null, seriesPosition: null };
 
 const meta: Meta<typeof EditBookForm> = {
   component: EditBookForm,
   args: {
-    book: { id: 1, ...unchanged },
+    book: savedBook,
     tags: [],
+    seriesName: null,
     genres: ["Fantasy", "Sci-fi"],
+    seriesNames: ["Dune Chronicles"],
     tagSuggestions: [],
     onSubmit: fn(async () => {}),
     onCancel: fn(),
@@ -44,7 +47,7 @@ export const FixTypo: Story = {
 };
 
 export const KeepsThenClearsEmblem: Story = {
-  args: { book: { id: 1, ...unchanged, emblem: "skull" } },
+  args: { book: { ...savedBook, emblem: "skull" } },
   play: async ({ args, canvas, userEvent }) => {
     const save = canvas.getByRole("button", { name: "Save changes" });
     await expect(canvas.getByRole("radio", { name: "skull" })).toBeChecked();
@@ -61,7 +64,7 @@ export const KeepsThenClearsEmblem: Story = {
 };
 
 export const KeepsThenClearsSynopsis: Story = {
-  args: { book: { id: 1, ...unchanged, synopsis: "A desert planet" } },
+  args: { book: { ...savedBook, synopsis: "A desert planet" } },
   play: async ({ args, canvas, userEvent }) => {
     const save = canvas.getByRole("button", { name: "Save changes" });
     const synopsis = canvas.getByLabelText("Synopsis (optional)");
@@ -92,6 +95,7 @@ export const KeepsThenRemovesTags: Story = {
     await expect(args.onSubmit).toHaveBeenLastCalledWith({
       ...unchanged,
       tags: args.tags,
+      series: null,
     });
 
     await userEvent.click(canvas.getByText("Tags (optional)"));
@@ -105,5 +109,68 @@ export const KeepsThenRemovesTags: Story = {
     ).toHaveFocus();
     await userEvent.click(save);
     await expect(args.onSubmit).toHaveBeenLastCalledWith(noTags);
+  },
+};
+
+export const KeepsChangesThenRemovesSeries: Story = {
+  args: {
+    book: { ...savedBook, seriesId: 1, seriesPosition: 1 },
+    seriesName: "Dune Chronicles",
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    const series = canvas.getByLabelText("Series name (optional)");
+    const number = canvas.getByLabelText("Number in series (optional)");
+    await expect(series).toHaveValue("Dune Chronicles");
+    await expect(number).toHaveValue(1);
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...noTags,
+      series: { name: "Dune Chronicles", position: 1 },
+    });
+
+    await userEvent.clear(number);
+    await userEvent.type(number, "2.5");
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...noTags,
+      series: { name: "Dune Chronicles", position: 2.5 },
+    });
+
+    //A blank number clears it, since series replaces the name and number together
+    await userEvent.clear(number);
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      ...noTags,
+      series: { name: "Dune Chronicles" },
+    });
+
+    await userEvent.clear(series);
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith(noTags);
+  },
+};
+
+export const NumberNeedsSeries: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    const series = canvas.getByLabelText<HTMLInputElement>(
+      "Series name (optional)",
+    );
+    const number = canvas.getByLabelText("Number in series (optional)");
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    await userEvent.type(number, "3");
+    await userEvent.type(series, "   ");
+    await userEvent.click(save);
+    await expect(series).toBeInvalid();
+    await expect(series.validationMessage).toBe(
+      "Add the series name for this number",
+    );
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+
+    //Without a number, a name of only spaces counts as blank
+    await userEvent.clear(number);
+    await expect(series).toBeValid();
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenCalledWith(noTags);
   },
 };

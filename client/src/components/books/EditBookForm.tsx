@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toBookBody, toTags } from "../../bookForm";
+import { toBookBody, toSeries, toTags } from "../../bookForm";
 import type {
   Book,
   BookChanges,
@@ -15,7 +15,9 @@ import TagFields from "./TagFields";
 interface EditBookFormProps {
   book: Book;
   tags: Tag[];
+  seriesName: string | null;
   genres: string[];
+  seriesNames: string[];
   tagSuggestions: Tag[];
   onSubmit: (changes: BookChanges) => Promise<void>;
   onCancel: () => void;
@@ -24,7 +26,9 @@ interface EditBookFormProps {
 function EditBookForm({
   book,
   tags,
+  seriesName,
   genres,
+  seriesNames,
   tagSuggestions,
   onSubmit,
   onCancel,
@@ -36,6 +40,8 @@ function EditBookForm({
     readStatus: book.readStatus,
     emblem: book.emblem,
     synopsis: book.synopsis ?? "",
+    seriesName: seriesName ?? "",
+    seriesPosition: book.seriesPosition?.toString() ?? "",
   });
   const [tagValues, setTagValues] = useState<TagFormValues>({
     tags: tags.map(({ type, name }) => ({ type, name })),
@@ -51,7 +57,12 @@ function EditBookForm({
     setIsSubmitting(true);
 
     try {
-      await onSubmit({ ...toBookBody(values), tags: toTags(tagValues) });
+      //Always sends series, so clearing the name takes the book out of its series
+      await onSubmit({
+        ...toBookBody(values),
+        tags: toTags(tagValues),
+        series: toSeries(values),
+      });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -61,7 +72,12 @@ function EditBookForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-7">
-      <BookFields values={values} genres={genres} onChange={setValues} />
+      <BookFields
+        values={values}
+        genres={genres}
+        seriesNames={seriesNames}
+        onChange={setValues}
+      />
       <TagFields
         values={tagValues}
         suggestions={tagSuggestions}

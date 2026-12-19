@@ -53,6 +53,23 @@ export interface Book {
   //null means the cover picks one
   emblem: Emblem | null;
   synopsis: string | null;
+  seriesId: number | null;
+  //Can be a decimal, like 2.5 for a novella
+  seriesPosition: number | null;
+}
+
+export interface Series {
+  id: number;
+  name: string;
+  //My score for the whole series, not an average of the books
+  rating: number | null;
+}
+
+//What GET /series sends. It only lists series that have books
+export interface SeriesSummary {
+  id: number;
+  name: string;
+  bookCount: number;
 }
 
 //The review text fields are always null for viewers. Only the admin gets the real text
@@ -71,6 +88,7 @@ export interface Rating {
 export interface BookWithRatings extends Book {
   ratings: Rating[];
   tags: Tag[];
+  series: Series | null;
 }
 
 //The optional rating POST /books saves with the book. Leave out what I didn't fill in
@@ -83,11 +101,24 @@ export interface NewRating {
   moreLess?: string;
 }
 
-//What POST /books takes. The server assigns the id
-export type NewBook = Omit<Book, "id"> & { rating?: NewRating; tags?: Tag[] };
+//The server finds the series by name, ignoring capitalization, or makes a new one
+export interface BookSeries {
+  name: string;
+  position?: number;
+}
 
-//What PATCH /books/:id takes. A rating here is always saved as a new one, and tags replace all the old ones
-export type BookChanges = Partial<NewBook>;
+//What POST /books takes. The server assigns the id and sets the series columns from series
+export type NewBook = Omit<Book, "id" | "seriesId" | "seriesPosition"> & {
+  rating?: NewRating;
+  tags?: Tag[];
+  series?: BookSeries;
+};
+
+//What PATCH /books/:id takes. A rating here is always saved as a new one, and tags replace all the old ones.
+//series replaces the series and number together, and null takes the book out of its series
+export type BookChanges = Partial<Omit<NewBook, "series">> & {
+  series?: BookSeries | null;
+};
 
 //What PATCH /ratings/:id takes. null clears a field, and leaving it out keeps it
 export type RatingChanges = Partial<Omit<Rating, "id">>;
@@ -100,6 +131,8 @@ export interface BookFormValues {
   readStatus: ReadStatus;
   emblem: Emblem | null;
   synopsis: string;
+  seriesName: string;
+  seriesPosition: string;
 }
 
 export interface TagFormValues {
