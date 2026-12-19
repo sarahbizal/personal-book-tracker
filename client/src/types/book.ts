@@ -72,6 +72,23 @@ export interface SeriesSummary {
   bookCount: number;
 }
 
+//One book on the series page. latestRating is the stars from its newest rating that has stars
+export interface SeriesBook {
+  id: number;
+  title: string;
+  author: string;
+  readStatus: ReadStatus;
+  emblem: Emblem | null;
+  seriesPosition: number | null;
+  latestRating: number | null;
+}
+
+//What GET /series/:id sends. The books come in series order, and averageRating isn't rounded
+export interface SeriesWithBooks extends Series {
+  averageRating: number | null;
+  books: SeriesBook[];
+}
+
 //The review text fields are always null for viewers. Only the admin gets the real text
 export interface Rating {
   id: number;

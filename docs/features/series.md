@@ -45,11 +45,12 @@ Each one is its own PR.
 1. [x] `series` table, the new `books` columns, series on the book routes, and `GET /series`
 2. [x] Series name and number on the book form, with suggestions like genre has
 3. [x] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
-4. [ ] Series page at `/series/:id` with the books in order, my overall score, and the average of the books
-5. [ ] Stacked cover and grouping on the main page
-6. [ ] Series option in the Type filter
+4. [x] Series page at `/series/:id` with the books in order, my overall score, and the average of the books. The series line on a book's page links to it
+5. [ ] Editing on the series page: my score, renaming, and deleting
+6. [ ] Stacked cover and grouping on the main page
+7. [ ] Series option in the Type filter
 
-I moved the series page routes out of the first PR so they ship with the page that uses them.
+I moved the series page routes out of the first PR so they ship with the page that uses them. I also split the series page in two so showing it and editing it are separate PRs.
 
 ## Decisions
 
