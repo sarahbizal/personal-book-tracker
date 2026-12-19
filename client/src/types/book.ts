@@ -65,6 +65,12 @@ export interface Series {
   rating: number | null;
 }
 
+//What PATCH /series/:id takes. null clears my score
+export interface SeriesChanges {
+  name: string;
+  rating: number | null;
+}
+
 //What GET /series sends. It only lists series that have books
 export interface SeriesSummary {
   id: number;
