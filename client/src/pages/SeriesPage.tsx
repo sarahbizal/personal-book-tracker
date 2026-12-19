@@ -7,7 +7,10 @@ import EditSeriesForm from "../components/books/EditSeriesForm";
 import SeriesDetail from "../components/books/SeriesDetail";
 import ErrorMessage from "../components/layout/ErrorMessage";
 import Modal from "../components/layout/Modal";
-import type { Series, SeriesChanges, SeriesWithBooks } from "../types/book";
+import type { SeriesChanges, SeriesWithBooks } from "../types/book";
+
+//What PATCH /series/:id sends back: the series row, without the books or average
+type SavedSeries = Omit<SeriesWithBooks, "books" | "averageRating">;
 
 interface SeriesLoaderProps {
   id: string;
@@ -61,7 +64,7 @@ function SeriesLoader({ id, listSearch }: SeriesLoaderProps) {
   const handleSave = adminAction(async (changes: SeriesChanges) => {
     setIsSaving(true);
     try {
-      const saved = await fetchJson<Series>(
+      const saved = await fetchJson<SavedSeries>(
         `/series/${encodeURIComponent(id)}`,
         { method: "PATCH", body: changes },
       );
@@ -77,7 +80,7 @@ function SeriesLoader({ id, listSearch }: SeriesLoaderProps) {
     setIsSaving(true);
     try {
       try {
-        await fetchJson<Series>(`/series/${encodeURIComponent(id)}`, {
+        await fetchJson<SavedSeries>(`/series/${encodeURIComponent(id)}`, {
           method: "DELETE",
         });
       } catch (err) {
@@ -115,6 +118,7 @@ function SeriesLoader({ id, listSearch }: SeriesLoaderProps) {
         <EditSeriesForm
           name={series.name}
           rating={series.rating}
+          review={series.review}
           onSubmit={handleSave}
           onDelete={handleDelete}
           onCancel={handleCloseEdit}

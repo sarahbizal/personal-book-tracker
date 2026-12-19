@@ -36,8 +36,18 @@ const gideon = {
 };
 
 //Stands in for the server. Only series 1 and its book 7 exist
-function fakeServer({ serverResult, patchResult, deleteResult }: PageArgs) {
-  let series = { id: 1, name: "The Locked Tomb", rating: 5 as number | null };
+function fakeServer({
+  serverResult,
+  patchResult,
+  deleteResult,
+  isAdmin,
+}: PageArgs) {
+  let series = {
+    id: 1,
+    name: "The Locked Tomb",
+    rating: 5 as number | null,
+    review: "Funny and sad at once" as string | null,
+  };
 
   return async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -81,8 +91,10 @@ function fakeServer({ serverResult, patchResult, deleteResult }: PageArgs) {
     if (serverResult === "missing" || !url.endsWith("/series/1")) {
       return json({ error: "Series 1 not found" }, 404);
     }
+    //Like the real server, which only sends the review to me
     return json({
       ...series,
+      review: isAdmin ? series.review : null,
       averageRating: 4.5,
       books: [{ ...gideon, seriesPosition: 1, latestRating: 5 }],
     });
@@ -362,5 +374,45 @@ export const LoggedOutWhileSaving: Story = {
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(args.markLoggedOut).toHaveBeenCalledTimes(1));
     await expect(dialog.queryByRole("alert")).not.toBeInTheDocument();
+  },
+};
+
+export const ViewersDontSeeReview: Story = {
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { name: "The Locked Tomb" });
+    await expect(
+      canvas.queryByRole("heading", { name: "Overall Review" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const EditReview: Story = {
+  args: { isAdmin: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(
+      await canvas.findByText("Funny and sad at once"),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Edit series" }));
+    const dialog = within(canvas.getByRole("dialog", { name: "Edit series" }));
+    const review = dialog.getByLabelText("Overall Review (optional)");
+    await expect(review).toHaveValue("Funny and sad at once");
+    await userEvent.clear(review);
+    await userEvent.type(review, "Even better the second time");
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+
+    await expect(
+      await canvas.findByText("Even better the second time"),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Edit series" }));
+    await userEvent.clear(canvas.getByLabelText("Overall Review (optional)"));
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(
+      canvas.queryByRole("heading", { name: "Overall Review" }),
+    ).not.toBeInTheDocument();
   },
 };

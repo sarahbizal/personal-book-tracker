@@ -47,6 +47,15 @@ function SeriesDetail({
           </Button>
         )}
       </div>
+      {series.review && (
+        <section className="flex flex-col gap-4">
+          <h2>Overall Review</h2>
+          {/* pre-line keeps the line breaks I typed */}
+          <p className="max-w-[60ch] wrap-break-word whitespace-pre-line">
+            {series.review}
+          </p>
+        </section>
+      )}
       <section className="flex flex-col gap-6">
         <h2>Books</h2>
         {series.books.length === 0 ? (
