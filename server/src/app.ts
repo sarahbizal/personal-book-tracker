@@ -178,6 +178,12 @@ const seriesUpdateSchema = z
     name: seriesName.exactOptional(),
     //My score for the whole series. null clears it
     rating: z.number().int().min(1).max(5).nullable().exactOptional(),
+    //Postgres rejects NUL bytes in text, which would otherwise be a 500
+    review: z
+      .string()
+      .regex(/^[^\0]*$/, "Invalid character")
+      .nullable()
+      .exactOptional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: "At least one field is required",
@@ -480,7 +486,8 @@ api.get("/books/:id", async (req: Request, res: Response) => {
 
   //id breaks ties so ratings with the same date, or no date, keep a stable order
   const book = await db.orm.public.Books.where({ id: id.data })
-    .include("series")
+    //Leaves out the series review, which is private and only shows on the series page
+    .include("series", (series) => series.select("id", "name", "rating"))
     .include("ratings", (ratings) =>
       ratings.orderBy([
         (rating) => rating.dateFinished.desc({ nulls: "last" }),
@@ -563,7 +570,7 @@ api.get("/series/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  //Only these fields, so no review text goes out
+  //Only these fields, so no book review text goes out
   const books = series.books.map((book) => ({
     id: book.id,
     title: book.title,
@@ -574,10 +581,13 @@ api.get("/series/:id", async (req: Request, res: Response) => {
     latestRating: book.ratings[0]?.rating ?? null,
   }));
   const stars = books.flatMap((book) => book.latestRating ?? []);
+  //The review is only in my copy, so a browser or proxy must not save one to hand out
+  res.set("Cache-Control", "private, no-store");
   res.json({
     id: series.id,
     name: series.name,
     rating: series.rating,
+    review: req.isAdmin ? series.review : null,
     averageRating:
       stars.length > 0
         ? stars.reduce((sum, star) => sum + star, 0) / stars.length

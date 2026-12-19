@@ -61,6 +61,8 @@ model Series {
   id     Int     @id(map: "series_pkey") @default(autoincrement())
   name   String  @unique(map: "series_name_key")
   rating Int?
+  //Private, like book review text. Only the admin sees it
+  review String?
   books  Books[]
 
   @@check(expression: "((rating >= 1) AND (rating <= 5))", map: "series_rating_check")

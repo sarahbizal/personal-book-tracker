@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'90e4c42db5add0f8391e851c5fa0beabf608f074c580561ebfbb338dfe58099a'>;
+  StorageHashBase<'9e991226f89cf1d95fd5ff94201c011848b67531eca5e2a5c4d4145d360f599f'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -262,6 +262,7 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
+      readonly review: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly Sessions: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -307,6 +308,7 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
+      readonly review: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly Sessions: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -352,6 +354,7 @@ export type StorageColumnTypes = {
       readonly id: CodecTypes['pg/int4@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly rating: CodecTypes['pg/int4@1']['output'] | null;
+      readonly review: CodecTypes['pg/text@1']['output'] | null;
     };
     readonly sessions: {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -397,6 +400,7 @@ export type StorageColumnInputTypes = {
       readonly id: CodecTypes['pg/int4@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly rating: CodecTypes['pg/int4@1']['input'] | null;
+      readonly review: CodecTypes['pg/text@1']['input'] | null;
     };
     readonly sessions: {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -451,6 +455,7 @@ export namespace Models {
     id: CodecTypes['pg/int4@1']['output'];
     name: CodecTypes['pg/text@1']['output'];
     rating: CodecTypes['pg/int4@1']['output'] | null;
+    review: CodecTypes['pg/text@1']['output'] | null;
     books: public_Books[];
     readonly [RelationKeys]?: 'books';
   };
@@ -742,6 +747,12 @@ type ContractBase = Omit<
                 readonly rating: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly review: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -1059,6 +1070,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly review: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: {
               readonly books: {
@@ -1080,6 +1095,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
                 readonly rating: { readonly column: 'rating' };
+                readonly review: { readonly column: 'review' };
               };
             };
           };

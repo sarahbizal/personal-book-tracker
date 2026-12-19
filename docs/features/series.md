@@ -47,7 +47,7 @@ Each one is its own PR.
 3. [x] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
 4. [x] Series page at `/series/:id` with the books in order, my overall score, and the average of the books. The series line on a book's page links to it
 5. [x] Editing on the series page: my score, renaming, and deleting
-6. [ ] Overall review for the series on the server: a private `review` column, sent only to me
+6. [x] Overall review for the series on the server: a private `review` column, sent only to me
 7. [ ] Overall review in the Edit series form and on the series page. It doesn't show on the book pages
 8. [ ] Stacked cover and grouping on the main page
 9. [ ] Series option in the Type filter
