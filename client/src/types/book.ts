@@ -65,10 +65,12 @@ export interface Series {
   rating: number | null;
 }
 
-//What PATCH /series/:id takes. null clears my score
+//What PATCH /series/:id takes. null clears my score or review
 export interface SeriesChanges {
   name: string;
   rating: number | null;
+  //Left out when unchanged, since a lapsed login loads it as null and sending that back would erase it
+  review?: string | null;
 }
 
 //What GET /series sends. It only lists series that have books
@@ -91,6 +93,8 @@ export interface SeriesBook {
 
 //What GET /series/:id sends. The books come in series order, and averageRating isn't rounded
 export interface SeriesWithBooks extends Series {
+  //Always null for viewers. Only here and not on Series, because book pages never get it
+  review: string | null;
   averageRating: number | null;
   books: SeriesBook[];
 }

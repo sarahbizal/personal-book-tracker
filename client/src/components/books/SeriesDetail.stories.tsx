@@ -23,6 +23,7 @@ const meta: Meta<typeof SeriesDetail> = {
       id: 1,
       name: "The Locked Tomb",
       rating: 5,
+      review: null,
       //10 / 3, which has to show rounded
       averageRating: 3.3333333333333335,
       books: [
@@ -93,12 +94,35 @@ export const Scored: Story = {
   },
 };
 
+export const WithReview: Story = {
+  args: {
+    series: {
+      id: 1,
+      name: "The Locked Tomb",
+      rating: 5,
+      review: "Funny and sad at once.\n\nHarrow was my favorite.",
+      averageRating: 5,
+      books: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { name: "Overall Review" }),
+    ).toBeVisible();
+    //toHaveTextContent would squash the line breaks, so this checks the text itself
+    await expect(canvas.getByText(/Funny and sad at once/).textContent).toBe(
+      "Funny and sad at once.\n\nHarrow was my favorite.",
+    );
+  },
+};
+
 export const NotScoredYet: Story = {
   args: {
     series: {
       id: 1,
       name: "The Locked Tomb",
       rating: null,
+      review: null,
       averageRating: null,
       books: [
         {
@@ -115,6 +139,9 @@ export const NotScoredYet: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Not rated yet")).toBeVisible();
     await expect(
+      canvas.queryByRole("heading", { name: "Overall Review" }),
+    ).not.toBeInTheDocument();
+    await expect(
       canvas.getByText("No book in this series has stars yet"),
     ).toBeVisible();
   },
@@ -126,6 +153,7 @@ export const NoBooks: Story = {
       id: 1,
       name: "Leftover Series",
       rating: null,
+      review: null,
       averageRating: null,
       books: [],
     },

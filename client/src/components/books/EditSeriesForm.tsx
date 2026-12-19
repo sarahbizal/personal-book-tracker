@@ -6,6 +6,7 @@ import ErrorMessage from "../layout/ErrorMessage";
 interface EditSeriesFormProps {
   name: string;
   rating: number | null;
+  review: string | null;
   onSubmit: (changes: SeriesChanges) => Promise<void>;
   onDelete: () => Promise<void>;
   onCancel: () => void;
@@ -17,12 +18,14 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 function EditSeriesForm({
   name,
   rating,
+  review,
   onSubmit,
   onDelete,
   onCancel,
 }: EditSeriesFormProps) {
   const [nameValue, setNameValue] = useState(name);
   const [stars, setStars] = useState(rating === null ? "" : String(rating));
+  const [reviewValue, setReviewValue] = useState(review ?? "");
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   //Stays false until I click "Keep it", so opening the form doesn't focus the delete button
   const [hasKept, setHasKept] = useState(false);
@@ -32,11 +35,13 @@ function EditSeriesForm({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    const newReview = reviewValue.trim() || null;
     setIsSubmitting(true);
     try {
       await onSubmit({
         name: nameValue.trim(),
         rating: stars ? Number(stars) : null,
+        ...(newReview !== review && { review: newReview }),
       });
     } catch (err) {
       setError((err as Error).message);
@@ -120,6 +125,14 @@ function EditSeriesForm({
           </select>
         </label>
       </div>
+      <label className="field-label">
+        Overall Review (optional)
+        <textarea
+          rows={5}
+          value={reviewValue}
+          onChange={(e) => setReviewValue(e.target.value)}
+        />
+      </label>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {/* Disabled while saving so a double click can't send it twice */}
       <div className="flex flex-wrap gap-3">

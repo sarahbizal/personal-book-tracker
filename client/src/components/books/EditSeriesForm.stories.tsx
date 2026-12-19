@@ -7,6 +7,7 @@ const meta: Meta<typeof EditSeriesForm> = {
   args: {
     name: "The Locked Tomb",
     rating: 4,
+    review: null,
     onSubmit: fn(async () => {}),
     onDelete: fn(async () => {}),
     onCancel: fn(),
@@ -42,6 +43,63 @@ export const ClearScore: Story = {
     await expect(args.onSubmit).toHaveBeenCalledWith({
       name: "The Locked Tomb",
       rating: null,
+    });
+  },
+};
+
+export const AddReview: Story = {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(
+      canvas.getByLabelText("Overall Review (optional)"),
+      "  Loved the whole thing  ",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      name: "The Locked Tomb",
+      rating: 4,
+      review: "Loved the whole thing",
+    });
+  },
+};
+
+export const ChangeThenClearReview: Story = {
+  args: { review: "First thoughts" },
+  play: async ({ args, canvas, userEvent }) => {
+    const review = canvas.getByLabelText("Overall Review (optional)");
+    const save = canvas.getByRole("button", { name: "Save changes" });
+    await expect(review).toHaveValue("First thoughts");
+    await userEvent.clear(review);
+    await userEvent.type(review, "Second thoughts");
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      name: "The Locked Tomb",
+      rating: 4,
+      review: "Second thoughts",
+    });
+
+    //Spaces only counts as clearing it
+    await userEvent.clear(review);
+    await userEvent.type(review, "   ");
+    await userEvent.click(save);
+    await expect(args.onSubmit).toHaveBeenLastCalledWith({
+      name: "The Locked Tomb",
+      rating: 4,
+      review: null,
+    });
+  },
+};
+
+//If my login lapsed, the review loaded as null. Sending that back would erase the real one
+export const UnchangedReviewIsntSent: Story = {
+  args: { review: "Keep me" },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.selectOptions(canvas.getByLabelText("My score"), "5 stars");
+    //Spaces around it trim back to the same review, so it still counts as unchanged
+    await userEvent.type(canvas.getByLabelText("Overall Review (optional)"), "  ");
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith({
+      name: "The Locked Tomb",
+      rating: 5,
     });
   },
 };
