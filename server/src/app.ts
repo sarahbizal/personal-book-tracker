@@ -163,11 +163,25 @@ const tag = z.discriminatedUnion("type", [
 ]);
 const tags = z.array(tag).max(50);
 
+const seriesName = requiredText
+  .max(200)
+  .regex(/^[^\0]*$/, "Invalid character");
+
 //Replaces the book's series and number together, so leaving out position clears the number
 const bookSeries = z.object({
-  name: requiredText.max(200).regex(/^[^\0]*$/, "Invalid character"),
+  name: seriesName,
   position: z.number().positive().max(10000).nullable().exactOptional(),
 });
+
+const seriesUpdateSchema = z
+  .object({
+    name: seriesName.exactOptional(),
+    //My score for the whole series. null clears it
+    rating: z.number().int().min(1).max(5).nullable().exactOptional(),
+  })
+  .refine((body) => Object.keys(body).length > 0, {
+    message: "At least one field is required",
+  });
 
 const bookCreateSchema = z.object({
   title: requiredText,
@@ -517,6 +531,61 @@ api.get("/series", async (_req: Request, res: Response) => {
   res.json(rows.map(({ id, name, books }) => ({ id, name, bookCount: books })));
 });
 
+api.get("/series/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+
+  //Each book's latest rating with stars, in the book page's order, so an unstarred reread doesn't erase its score
+  const series = await db.orm.public.Series.where({ id: id.data })
+    .include("books", (books) =>
+      books
+        .orderBy([
+          (book) => book.seriesPosition.asc({ nulls: "last" }),
+          (book) => book.title.asc(),
+          (book) => book.id.asc(),
+        ])
+        .include("ratings", (ratings) =>
+          ratings
+            .where((rating) => rating.rating.isNotNull())
+            .orderBy([
+              (rating) => rating.dateFinished.desc({ nulls: "last" }),
+              (rating) => rating.id.desc(),
+            ])
+            .limit(1),
+        ),
+    )
+    .first();
+  if (!series) {
+    res.status(404).json({ error: `Series ${id.data} not found` });
+    return;
+  }
+
+  //Only these fields, so no review text goes out
+  const books = series.books.map((book) => ({
+    id: book.id,
+    title: book.title,
+    author: book.author,
+    readStatus: book.readStatus,
+    emblem: book.emblem,
+    seriesPosition: book.seriesPosition,
+    latestRating: book.ratings[0]?.rating ?? null,
+  }));
+  const stars = books.flatMap((book) => book.latestRating ?? []);
+  res.json({
+    id: series.id,
+    name: series.name,
+    rating: series.rating,
+    averageRating:
+      stars.length > 0
+        ? stars.reduce((sum, star) => sum + star, 0) / stars.length
+        : null,
+    books,
+  });
+});
+
 api.get("/finished-years", async (_req: Request, res: Response) => {
   const rows = await db.orm.public.Ratings.select("dateFinished")
     .where((rating) => rating.dateFinished.isNotNull())
@@ -691,6 +760,67 @@ api.delete("/ratings/:id", async (req: Request, res: Response) => {
     return;
   }
   res.json(deletedRating);
+});
+
+api.patch("/series/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+  const body = seriesUpdateSchema.safeParse(req.body);
+  if (!body.success) {
+    sendValidationError(res, body.error);
+    return;
+  }
+
+  const seriesQuery = db.orm.public.Series.where({ id: id.data });
+  if (!(await seriesQuery.first())) {
+    res.status(404).json({ error: `Series ${id.data} not found` });
+    return;
+  }
+  //Books join a series by name ignoring capitalization, so two names that only differ there would clash
+  const { name } = body.data;
+  if (name !== undefined) {
+    const taken = await db.orm.public.Series.where((row) =>
+      row.name.ilike(escapeLike(name)),
+    )
+      .where((row) => row.id.neq(id.data))
+      .first();
+    if (taken) {
+      res.status(409).json({ error: "A series with that name already exists" });
+      return;
+    }
+  }
+  //Checked again in case the series was deleted since the check above
+  const updated = await seriesQuery.update(body.data);
+  if (!updated) {
+    res.status(404).json({ error: `Series ${id.data} not found` });
+    return;
+  }
+  res.json(updated);
+});
+
+api.delete("/series/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+
+  //Keeps the books. Their numbers have to go first, since the books check won't allow a number without a series
+  const deletedSeries = await db.transaction(async (tx) => {
+    await tx.orm.public.Books.where({ seriesId: id.data }).updateAndCount({
+      seriesId: null,
+      seriesPosition: null,
+    });
+    return tx.orm.public.Series.where({ id: id.data }).delete();
+  });
+  if (!deletedSeries) {
+    res.status(404).json({ error: `Series ${id.data} not found` });
+    return;
+  }
+  res.json(deletedSeries);
 });
 
 //Must stay below every api route so it only catches paths nothing else matched

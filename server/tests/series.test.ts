@@ -267,3 +267,234 @@ describe("database checks", () => {
     ).rejects.toThrow();
   });
 });
+
+const seriesIdOf = async (bookId: number) =>
+  (await savedBook(bookId)).series.id as number;
+
+async function addRating(bookId: number, fields: object) {
+  const res = await admin
+    .post("/api/v1/ratings")
+    .send({ bookId, ...fields });
+  expect(res.status).toBe(201);
+}
+
+//As a viewer, because the series page is public
+async function seriesPage(id: number) {
+  const res = await request(server).get(`/api/v1/series/${id}`);
+  expect(res.status).toBe(200);
+  return res.body;
+}
+
+describe("GET /series/:id", () => {
+  it("lists the books by number, then title, with unnumbered books last", async () => {
+    const inSeries = (title: string, position?: number) =>
+      createBook({ title, series: { name: "Zz Order", position } });
+    const id = await inSeries("Zz C", 2);
+    await inSeries("Zz B");
+    await inSeries("Zz A");
+    await inSeries("Zz D", 1);
+    await inSeries("Zz E", 0.5);
+
+    const page = await seriesPage(await seriesIdOf(id));
+    expect(page).toMatchObject({ name: "Zz Order", rating: null });
+    expect(page.books.map((book: any) => book.title)).toEqual([
+      "Zz E",
+      "Zz D",
+      "Zz C",
+      "Zz A",
+      "Zz B",
+    ]);
+    expect(Object.keys(page.books[0]).sort()).toEqual([
+      "author",
+      "emblem",
+      "id",
+      "latestRating",
+      "readStatus",
+      "seriesPosition",
+      "title",
+    ]);
+  });
+
+  it("averages each book's latest rating that has stars", async () => {
+    const reread = await createBook({
+      series: { name: "Zz Average", position: 1 },
+    });
+    await addRating(reread, { rating: 2, dateFinished: "2020-01-01" });
+    await addRating(reread, { rating: 5, dateFinished: "2024-01-01" });
+    //Undated ratings come after dated ones, like on the book page
+    await addRating(reread, { rating: 1 });
+
+    const unstarred = await createBook({
+      series: { name: "Zz Average", position: 2 },
+    });
+    await addRating(unstarred, { rating: 3, dateFinished: "2023-01-01" });
+    await addRating(unstarred, {
+      dateFinished: "2025-01-01",
+      bookReviewText: "Zz secret review",
+    });
+
+    await createBook({ series: { name: "Zz Average", position: 3 } });
+
+    const page = await seriesPage(await seriesIdOf(reread));
+    expect(page.books.map((book: any) => book.latestRating)).toEqual([
+      5,
+      3,
+      null,
+    ]);
+    expect(page.averageRating).toBe(4);
+    expect(JSON.stringify(page)).not.toContain("Zz secret review");
+  });
+
+  it("sends a null average when no book has stars", async () => {
+    const id = await createBook({ series: { name: "Zz No Stars" } });
+    await addRating(id, { dateFinished: "2024-01-01" });
+    const page = await seriesPage(await seriesIdOf(id));
+    expect(page.averageRating).toBeNull();
+  });
+
+  it("still loads a series with no books", async () => {
+    const id = await createBook({ series: { name: "Zz Empty Page" } });
+    const seriesId = await seriesIdOf(id);
+    await patchBook(id, { series: null });
+    const page = await seriesPage(seriesId);
+    expect(page).toMatchObject({ books: [], averageRating: null });
+  });
+
+  it("returns 404 for a series that doesn't exist and 400 for a bad id", async () => {
+    const missing = await request(server).get("/api/v1/series/2147483647");
+    expect(missing.status).toBe(404);
+    const bad = await request(server).get("/api/v1/series/abc");
+    expect(bad.status).toBe(400);
+  });
+});
+
+const patchSeries = (id: number, body: object) =>
+  admin.patch(`/api/v1/series/${id}`).send(body);
+
+describe("PATCH /series/:id", () => {
+  it("sets and clears my rating", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Rated" } }),
+    );
+    const rated = await patchSeries(seriesId, { rating: 5 });
+    expect(rated.status).toBe(200);
+    expect(rated.body).toMatchObject({ name: "Zz Rated", rating: 5 });
+    expect((await seriesPage(seriesId)).rating).toBe(5);
+
+    await patchSeries(seriesId, { rating: null });
+    expect((await seriesPage(seriesId)).rating).toBeNull();
+  });
+
+  it("renames the series for every book in it", async () => {
+    const id = await createBook({ series: { name: "Zz Old Name" } });
+    const res = await patchSeries(await seriesIdOf(id), { name: " Zz New Name " });
+    expect(res.status).toBe(200);
+    expect((await savedBook(id)).series.name).toBe("Zz New Name");
+  });
+
+  it("renames and rates in one request and keeps each book's number", async () => {
+    const id = await createBook({ series: { name: "Zz Both", position: 3 } });
+    const res = await patchSeries(await seriesIdOf(id), {
+      name: "Zz Both Renamed",
+      rating: 4,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ name: "Zz Both Renamed", rating: 4 });
+    expect(await savedBook(id)).toMatchObject({
+      series: { name: "Zz Both Renamed" },
+      seriesPosition: 3,
+    });
+  });
+
+  it("lets a series fix its own capitalization", async () => {
+    const id = await createBook({ series: { name: "Zz caps" } });
+    const res = await patchSeries(await seriesIdOf(id), { name: "Zz Caps" });
+    expect(res.status).toBe(200);
+    expect((await savedBook(id)).series.name).toBe("Zz Caps");
+  });
+
+  it("returns 409 for a name another series has, ignoring capitalization", async () => {
+    await createBook({ series: { name: "Zz Taken" } });
+    const id = await createBook({ series: { name: "Zz Other" } });
+    const res = await patchSeries(await seriesIdOf(id), { name: "zz taken" });
+    expect(res.status).toBe(409);
+    expect((await savedBook(id)).series.name).toBe("Zz Other");
+  });
+
+  it("returns 404 for a series that doesn't exist and 400 for a bad id", async () => {
+    const missing = await patchSeries(2147483647, { rating: 3 });
+    expect(missing.status).toBe(404);
+    const bad = await admin.patch("/api/v1/series/abc").send({ rating: 3 });
+    expect(bad.status).toBe(400);
+  });
+
+  it.each([
+    ["an empty body", {}],
+    ["only a field it doesn't know", { unknownField: 1 }],
+    ["a rating of 0", { rating: 0 }],
+    ["a rating of 6", { rating: 6 }],
+    ["a half star", { rating: 2.5 }],
+    ["a rating sent as text", { rating: "5" }],
+    ["a blank name", { name: "   " }],
+    ["a name over 200 characters", { name: "z".repeat(201) }],
+    ["a NUL character", { name: "zz\0" }],
+  ])("rejects %s", async (_case, body) => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Unchanged" } }),
+    );
+    const res = await patchSeries(seriesId, body);
+    expect(res.status).toBe(400);
+    expect(await seriesPage(seriesId)).toMatchObject({
+      name: "Zz Unchanged",
+      rating: null,
+    });
+  });
+
+  it("returns 401 for viewers and changes nothing", async () => {
+    const seriesId = await seriesIdOf(
+      await createBook({ series: { name: "Zz Viewer Patch" } }),
+    );
+    const res = await request(server)
+      .patch(`/api/v1/series/${seriesId}`)
+      .send({ rating: 1 });
+    expect(res.status).toBe(401);
+    expect((await seriesPage(seriesId)).rating).toBeNull();
+  });
+});
+
+describe("DELETE /series/:id", () => {
+  it("keeps its books and clears their series and number", async () => {
+    const first = await createBook({ series: { name: "Zz Gone", position: 1 } });
+    const second = await createBook({
+      series: { name: "Zz Gone", position: 2 },
+    });
+    const res = await admin.delete(`/api/v1/series/${await seriesIdOf(first)}`);
+    expect(res.status).toBe(200);
+    expect(res.body.name).toBe("Zz Gone");
+
+    for (const id of [first, second]) {
+      expect(await savedBook(id)).toMatchObject({
+        series: null,
+        seriesId: null,
+        seriesPosition: null,
+      });
+    }
+    expect(await findSeries("Zz Gone")).toBeNull();
+  });
+
+  it("returns 404 for a series that doesn't exist and 400 for a bad id", async () => {
+    const missing = await admin.delete("/api/v1/series/2147483647");
+    expect(missing.status).toBe(404);
+    const bad = await admin.delete("/api/v1/series/abc");
+    expect(bad.status).toBe(400);
+  });
+
+  it("returns 401 for viewers and keeps the series", async () => {
+    const id = await createBook({ series: { name: "Zz Viewer Delete" } });
+    const res = await request(server).delete(
+      `/api/v1/series/${await seriesIdOf(id)}`,
+    );
+    expect(res.status).toBe(401);
+    expect((await savedBook(id)).series.name).toBe("Zz Viewer Delete");
+  });
+});

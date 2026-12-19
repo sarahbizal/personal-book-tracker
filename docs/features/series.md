@@ -44,7 +44,7 @@ Each one is its own PR.
 
 1. [x] `series` table, the new `books` columns, series on the book routes, and `GET /series`
 2. [x] Series name and number on the book form, with suggestions like genre has
-3. [ ] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
+3. [x] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
 4. [ ] Series page at `/series/:id` with the books in order, my overall score, and the average of the books
 5. [ ] Stacked cover and grouping on the main page
 6. [ ] Series option in the Type filter
@@ -55,7 +55,4 @@ I moved the series page routes out of the first PR so they ship with the page th
 
 - The series rating is my own score, since a series can be better or worse than its parts. The series page shows it with the average of the books next to it. It's fun to see what I thought overall next to how the books did one by one.
 - A title search shows single books. If I search "Harrow" and get a card called "The Locked Tomb", it looks like the wrong result. Genres and the other filters show the series card with a label like "1 matching book".
-
-## Still open
-
-- For a book I've reread, which rating goes into the series average? The latest one or all of them? I'll decide before the series page routes.
+- The average uses each book's latest rating that has stars. That way an unstarred reread, like one where I only wrote a review, doesn't erase the score I gave it before.
