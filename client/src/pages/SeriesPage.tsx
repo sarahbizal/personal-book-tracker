@@ -1,17 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError, fetchJson } from "../api";
+import { useAuth } from "../components/auth/AuthContext";
+import { useAdminAction } from "../components/auth/useAdminAction";
+import EditSeriesForm from "../components/books/EditSeriesForm";
 import SeriesDetail from "../components/books/SeriesDetail";
 import ErrorMessage from "../components/layout/ErrorMessage";
-import type { SeriesWithBooks } from "../types/book";
+import Modal from "../components/layout/Modal";
+import type { Series, SeriesChanges, SeriesWithBooks } from "../types/book";
 
 interface SeriesLoaderProps {
   id: string;
+  listSearch: string;
 }
 
-function SeriesLoader({ id }: SeriesLoaderProps) {
+function SeriesLoader({ id, listSearch }: SeriesLoaderProps) {
+  const { isAdmin } = useAuth();
+  const adminAction = useAdminAction();
+  const navigate = useNavigate();
   const [series, setSeries] = useState<SeriesWithBooks | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     let ignore = false;
@@ -39,6 +49,48 @@ function SeriesLoader({ id }: SeriesLoaderProps) {
     };
   }, [id]);
 
+  const handleOpenEdit = () => {
+    setIsEditing(true);
+  };
+
+  const handleCloseEdit = () => {
+    setIsEditing(false);
+  };
+
+  //Errors other than 401 reach the form, which shows them, like the 409 for a name that's taken
+  const handleSave = adminAction(async (changes: SeriesChanges) => {
+    setIsSaving(true);
+    try {
+      const saved = await fetchJson<Series>(
+        `/series/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: changes },
+      );
+      //The response is only the series row. The books and average don't change, so there's nothing to reload
+      setSeries((prev) => prev && { ...prev, ...saved });
+      setIsEditing(false);
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
+  const handleDelete = adminAction(async () => {
+    setIsSaving(true);
+    try {
+      try {
+        await fetchJson<Series>(`/series/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+      } catch (err) {
+        //Already deleted, like in another tab
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      //This page is gone now, so go back to the list I came from. Replacing it means Back skips the deleted series
+      navigate({ pathname: "/", search: listSearch }, { replace: true });
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
   if (!series) {
     return error ? (
       <ErrorMessage>{error}</ErrorMessage>
@@ -46,7 +98,30 @@ function SeriesLoader({ id }: SeriesLoaderProps) {
       <p role="status">Loading series...</p>
     );
   }
-  return <SeriesDetail series={series} />;
+  return (
+    <>
+      {/* Editing is disabled while saving, so an earlier save can't close a newly opened form */}
+      <SeriesDetail
+        series={series}
+        onEditSeries={isAdmin ? handleOpenEdit : undefined}
+        isEditDisabled={isSaving}
+      />
+      {/* Checking isAdmin closes the modal if a 401 logs me out */}
+      <Modal
+        isOpen={isAdmin === true && isEditing}
+        title="Edit series"
+        onClose={handleCloseEdit}
+      >
+        <EditSeriesForm
+          name={series.name}
+          rating={series.rating}
+          onSubmit={handleSave}
+          onDelete={handleDelete}
+          onCancel={handleCloseEdit}
+        />
+      </Modal>
+    </>
+  );
 }
 
 function SeriesPage() {
@@ -64,7 +139,7 @@ function SeriesPage() {
         Back to all books
       </Link>
       {/* The key resets the state for each series, so one series' data never shows under another */}
-      <SeriesLoader key={id} id={id} />
+      <SeriesLoader key={id} id={id} listSearch={listSearch} />
     </main>
   );
 }

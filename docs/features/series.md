@@ -46,9 +46,11 @@ Each one is its own PR.
 2. [x] Series name and number on the book form, with suggestions like genre has
 3. [x] Series page routes on the server: `GET /series/:id`, setting the rating, renaming, and deleting
 4. [x] Series page at `/series/:id` with the books in order, my overall score, and the average of the books. The series line on a book's page links to it
-5. [ ] Editing on the series page: my score, renaming, and deleting
-6. [ ] Stacked cover and grouping on the main page
-7. [ ] Series option in the Type filter
+5. [x] Editing on the series page: my score, renaming, and deleting
+6. [ ] Overall review for the series on the server: a private `review` column, sent only to me
+7. [ ] Overall review in the Edit series form and on the series page. It doesn't show on the book pages
+8. [ ] Stacked cover and grouping on the main page
+9. [ ] Series option in the Type filter
 
 I moved the series page routes out of the first PR so they ship with the page that uses them. I also split the series page in two so showing it and editing it are separate PRs.
 
@@ -56,4 +58,5 @@ I moved the series page routes out of the first PR so they ship with the page th
 
 - The series rating is my own score, since a series can be better or worse than its parts. The series page shows it with the average of the books next to it. It's fun to see what I thought overall next to how the books did one by one.
 - A title search shows single books. If I search "Harrow" and get a card called "The Locked Tomb", it looks like the wrong result. Genres and the other filters show the series card with a label like "1 matching book".
+- I want to write my thoughts on the whole series too, separate from each book's review. It only shows on the series page and stays private like book reviews.
 - The average uses each book's latest rating that has stars. That way an unstarred reread, like one where I only wrote a review, doesn't erase the score I gave it before.

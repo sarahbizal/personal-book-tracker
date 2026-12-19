@@ -1,12 +1,20 @@
 import type { SeriesWithBooks } from "../../types/book";
+import Button from "../layout/Button";
 import SeriesBookCard from "./SeriesBookCard";
 import Stars from "./Stars";
 
 interface SeriesDetailProps {
   series: SeriesWithBooks;
+  //Left out for viewers, which hides the button
+  onEditSeries?: () => void;
+  isEditDisabled?: boolean;
 }
 
-function SeriesDetail({ series }: SeriesDetailProps) {
+function SeriesDetail({
+  series,
+  onEditSeries,
+  isEditDisabled = false,
+}: SeriesDetailProps) {
   return (
     <article className="flex flex-col gap-10">
       <div className="flex flex-col items-start gap-4">
@@ -28,6 +36,16 @@ function SeriesDetail({ series }: SeriesDetailProps) {
             ? "No book in this series has stars yet"
             : `Average of the books: ${series.averageRating.toFixed(1)} out of 5`}
         </p>
+        {onEditSeries && (
+          <Button
+            variant="primary"
+            opensDialog
+            isDisabled={isEditDisabled}
+            onClick={onEditSeries}
+          >
+            Edit series
+          </Button>
+        )}
       </div>
       <section className="flex flex-col gap-6">
         <h2>Books</h2>
