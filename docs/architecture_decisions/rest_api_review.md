@@ -106,6 +106,8 @@ const bookListQuery = z.object({
 
 *Status:* Fixed on 2026-11-11 (#22). One API-wide limit of 300 requests per 15 minutes per IP on `/api/v1`, with `/health` left out so health checks can't get blocked. A page load makes 2 API calls today and will make 4 once it also checks login and loads ratings, so 100 would only cover about 25 page loads. I skipped the stricter write limit because every write already needs my admin session.
 
+*Update:* Raised to 1,000 on 2026-12-29. Editing a book takes about 15 requests and I got blocked partway through adding synopses. Admin isn't exempt since the limiter runs before `loadSession`. Cutting down the requests is in `request_caching_plan.md`.
+
 ### 6. [Later] No pagination, and `GET /books` has no sort order
 
 *Where:* `server/src/app.ts:110` (`GET /ratings`), `server/src/app.ts:129` (`GET /books`)

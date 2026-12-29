@@ -63,11 +63,13 @@ app.use(cookieParser());
 //Must come after the body parser, cookie parser, and CORS so /api/v1 requests get all three
 const api = express.Router();
 app.use("/api/v1", api);
+//Requests per IP per 15 minutes. Editing a book takes about 15, so this leaves room for a long session of edits
+export const API_RATE_LIMIT = 1000;
 //First, so a flood is cut off before any session lookups. /health stays unlimited for the host's health checks
 api.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 300,
+    limit: API_RATE_LIMIT,
     keyGenerator: rateLimitKey,
     standardHeaders: "draft-8",
     legacyHeaders: false,
