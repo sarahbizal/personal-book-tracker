@@ -255,6 +255,39 @@ export const WithQuotes: Story = {
   },
 };
 
+//The limit lands in the middle of the next word
+const longQuoteStart = `${"word ".repeat(28)}last`;
+
+export const LongQuoteExpands: Story = {
+  args: {
+    book: {
+      ...book,
+      ratings: [],
+      quotes: [
+        { id: 1, text: `${longQuoteStart} crossing the end`, page: 8 },
+        { id: 2, text: "a".repeat(150), page: null },
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const [long, atLimit] = canvas.getAllByRole("listitem");
+    const quote = within(long).getByRole("blockquote");
+    await expect(quote.textContent).toBe(`${longQuoteStart}…`);
+    await expect(within(atLimit).queryByRole("button")).toBeNull();
+
+    const toggle = within(long).getByRole("button", { name: /^Show more/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    await expect(quote.textContent).toBe(`${longQuoteStart} crossing the end`);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(
+      within(long).getByRole("button", { name: /^Show less/ }),
+    );
+    await expect(quote.textContent).toBe(`${longQuoteStart}…`);
+  },
+};
+
 export const ViewerSeesNoEmptyQuotes: Story = {
   args: {
     book: { ...book, ratings: [] },

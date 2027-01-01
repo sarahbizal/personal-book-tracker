@@ -122,12 +122,23 @@ function BookDetail({
           )}
         </section>
         {(book.quotes.length > 0 || onAddQuote) && (
-          <section className="flex flex-col items-start gap-4">
-            <h2>Favorite Quotes</h2>
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <h2>Favorite Quotes</h2>
+              {onAddQuote && (
+                <Button
+                  opensDialog
+                  isDisabled={isEditDisabled}
+                  onClick={onAddQuote}
+                >
+                  Add quote
+                </Button>
+              )}
+            </div>
             {book.quotes.length === 0 ? (
               <p>No quotes yet</p>
             ) : (
-              <ul className="flex flex-col gap-6 self-stretch">
+              <ul className="flex flex-col gap-6">
                 {book.quotes.map((quote) => (
                   <QuoteItem
                     key={quote.id}
@@ -138,15 +149,6 @@ function BookDetail({
                   />
                 ))}
               </ul>
-            )}
-            {onAddQuote && (
-              <Button
-                opensDialog
-                isDisabled={isEditDisabled}
-                onClick={onAddQuote}
-              >
-                Add quote
-              </Button>
             )}
           </section>
         )}
