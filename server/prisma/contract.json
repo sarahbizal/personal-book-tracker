@@ -12,6 +12,10 @@
       "model": "Books",
       "namespace": "public"
     },
+    "quotes": {
+      "model": "Quotes",
+      "namespace": "public"
+    },
     "ratings": {
       "model": "Ratings",
       "namespace": "public"
@@ -179,6 +183,21 @@
                   "namespace": "public"
                 }
               },
+              "quotes": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "bookId"
+                  ]
+                },
+                "to": {
+                  "model": "Quotes",
+                  "namespace": "public"
+                }
+              },
               "ratings": {
                 "cardinality": "1:N",
                 "on": {
@@ -243,6 +262,74 @@
               },
               "namespaceId": "public",
               "table": "books"
+            }
+          },
+          "Quotes": {
+            "fields": {
+              "bookId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "page": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "text": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "book": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "bookId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Books",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bookId": {
+                  "column": "book_id"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "page": {
+                  "column": "page"
+                },
+                "text": {
+                  "column": "text"
+                }
+              },
+              "namespaceId": "public",
+              "table": "quotes"
             }
           },
           "Ratings": {
@@ -721,6 +808,80 @@
               },
               "uniques": []
             },
+            "quotes": {
+              "checks": [
+                {
+                  "expression": "(page > 0)",
+                  "name": "quotes_page_check"
+                }
+              ],
+              "columns": {
+                "book_id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "expression": "autoincrement()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
+                "page": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "text": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "quotes_book_id_idx_abfe80f1"
+                  },
+                  "name": "quotes_book_id_fkey",
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "book_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "quotes"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "books"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "book_id"
+                  ],
+                  "name": "quotes_book_id_idx_abfe80f1",
+                  "prefix": "quotes_book_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ],
+                "name": "quotes_pkey"
+              },
+              "uniques": []
+            },
             "ratings": {
               "checks": [
                 {
@@ -952,7 +1113,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9e991226f89cf1d95fd5ff94201c011848b67531eca5e2a5c4d4145d360f599f"
+    "storageHash": "4920ab60f841e2f3faa3517a7521e16deaa6909894bde453716997b36ed56f56"
   },
   "capabilities": {
     "postgres": {

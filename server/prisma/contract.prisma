@@ -14,6 +14,7 @@ model Books {
   series         Series?   @relation(fields: [seriesId], references: [id], onDelete: SetNull, map: "books_series_id_fkey")
   ratings       Ratings[]
   bookTags      BookTags[]
+  quotes        Quotes[]
 
   @@check(expression: "(read_status = ANY (ARRAY['want to read'::text, 'reading'::text, 'read'::text]))", map: "books_read_status_check")
   @@check(expression: "(series_position > (0)::double precision)", map: "books_series_position_check")
@@ -34,6 +35,17 @@ model Ratings {
 
   @@check(expression: "((rating >= 1) AND (rating <= 5))", map: "ratings_rating_check")
   @@map("ratings")
+}
+
+model Quotes {
+  id     Int    @id(map: "quotes_pkey") @default(autoincrement())
+  bookId Int    @map("book_id")
+  text   String
+  page   Int?
+  book   Books  @relation(fields: [bookId], references: [id], onDelete: Cascade, map: "quotes_book_id_fkey")
+
+  @@check(expression: "(page > 0)", map: "quotes_page_check")
+  @@map("quotes")
 }
 
 model Tags {
