@@ -111,9 +111,20 @@ export interface Rating {
   moreLess: string | null;
 }
 
-//What GET /books/:id sends. GET /books leaves the ratings and tags out
+export interface Quote {
+  id: number;
+  text: string;
+  page: number | null;
+}
+
+//What the quote form sends, for both adding and editing. A null page means it has none
+export type QuoteValues = Omit<Quote, "id">;
+
+//What GET /books/:id sends. GET /books leaves out everything added here
 export interface BookWithRatings extends Book {
   ratings: Rating[];
+  //In the order I added them
+  quotes: Quote[];
   tags: Tag[];
   series: Series | null;
 }

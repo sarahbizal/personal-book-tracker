@@ -13,6 +13,7 @@ const book = {
   synopsis: null,
   seriesId: null,
   seriesPosition: null,
+  quotes: [],
   tags: [],
   series: null,
 };
@@ -225,6 +226,42 @@ export const NoSynopsis: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.queryByRole("heading", { name: "Synopsis" }),
+    ).not.toBeInTheDocument();
+  },
+};
+
+export const WithQuotes: Story = {
+  args: {
+    book: {
+      ...book,
+      synopsis: "A desert planet.",
+      ratings: [],
+      quotes: [
+        { id: 1, text: "Fear is the mind-killer.", page: 8 },
+        { id: 2, text: "The spice\nmust flow.", page: null },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [withPage, withoutPage] = canvas.getAllByRole("listitem");
+    await expect(withPage).toHaveTextContent("Fear is the mind-killer.Page 8");
+    await expect(withoutPage).not.toHaveTextContent("Page");
+    const headings = canvas.getAllByRole("heading", { level: 2 });
+    await expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Synopsis",
+      "Ratings",
+      "Favorite Quotes",
+    ]);
+  },
+};
+
+export const ViewerSeesNoEmptyQuotes: Story = {
+  args: {
+    book: { ...book, ratings: [] },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByRole("heading", { name: "Favorite Quotes" }),
     ).not.toBeInTheDocument();
   },
 };

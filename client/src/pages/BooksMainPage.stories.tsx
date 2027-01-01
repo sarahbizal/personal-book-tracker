@@ -116,7 +116,7 @@ const fakeServer =
       );
     }
     if (url.pathname.endsWith("/books/1")) {
-      return json({ ...BOOKS[0], ratings: [], tags: [], series: null });
+      return json({ ...BOOKS[0], ratings: [], quotes: [], tags: [], series: null });
     }
     if (booksFail) return json({ error: "Something went wrong" }, 500);
     const title = url.searchParams.get("title")?.toLowerCase() ?? "";
