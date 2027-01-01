@@ -1,0 +1,122 @@
+[
+  {
+    "id": "table.quotes",
+    "label": "Create table \"quotes\"",
+    "summary": "Creates table \"quotes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "quotes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"quotes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"quotes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"quotes\"",
+        "sql": "CREATE TABLE \"public\".\"quotes\" (\n  \"book_id\" int4 NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"page\" int4,\n  \"text\" text NOT NULL,\n  CONSTRAINT \"quotes_pkey\" PRIMARY KEY (\"id\"),\n  CONSTRAINT \"quotes_page_check\" CHECK ((page > 0))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"quotes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"quotes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.quotes.quotes_book_id_idx_abfe80f1",
+    "label": "Create index \"quotes_book_id_idx_abfe80f1\" on \"quotes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "quotes_book_id_idx_abfe80f1",
+        "table": "quotes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"quotes_book_id_idx_abfe80f1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"quotes_book_id_idx_abfe80f1\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"quotes_book_id_idx_abfe80f1\"",
+        "sql": "CREATE INDEX \"quotes_book_id_idx_abfe80f1\" ON \"public\".\"quotes\" (\"book_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"quotes_book_id_idx_abfe80f1\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"quotes_book_id_idx_abfe80f1\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.quotes.quotes_book_id_fkey",
+    "label": "Add foreign key \"quotes_book_id_fkey\" on \"quotes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "quotes_book_id_fkey",
+        "table": "quotes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"quotes_book_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "quotes_book_id_fkey",
+          "public",
+          "\"public\".\"quotes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"quotes_book_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"quotes\"\nADD CONSTRAINT \"quotes_book_id_fkey\"\nFOREIGN KEY (\"book_id\")\nREFERENCES \"public\".\"books\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"quotes_book_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "quotes_book_id_fkey",
+          "public",
+          "\"public\".\"quotes\""
+        ]
+      }
+    ]
+  }
+]

@@ -191,6 +191,24 @@ const seriesUpdateSchema = z
     message: "At least one field is required",
   });
 
+const quoteFields = z.object({
+  //Postgres rejects NUL bytes in text, which would otherwise be a 500
+  text: requiredText.regex(/^[^\0]*$/, "Invalid character"),
+  page: z
+    .number()
+    .int()
+    .positive()
+    .max(2_147_483_647)
+    .nullable()
+    .exactOptional(),
+});
+
+const quoteUpdateSchema = quoteFields
+  .extend({ text: quoteFields.shape.text.exactOptional() })
+  .refine((body) => Object.keys(body).length > 0, {
+    message: "At least one field is required",
+  });
+
 const bookCreateSchema = z.object({
   title: requiredText,
   author: requiredText,
@@ -496,6 +514,11 @@ api.get("/books/:id", async (req: Request, res: Response) => {
         (rating) => rating.id.desc(),
       ]),
     )
+    .include("quotes", (quotes) =>
+      quotes
+        .select("id", "text", "page")
+        .orderBy((quote) => quote.id.asc()),
+    )
     .first();
   if (!book) {
     res.status(404).json({ error: `Book ${id.data} not found` });
@@ -661,6 +684,31 @@ api.post("/ratings", async (req: Request, res: Response) => {
   res.status(201).json(newRating);
 });
 
+api.post("/books/:id/quotes", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+  const body = quoteFields.safeParse(req.body);
+  if (!body.success) {
+    sendValidationError(res, body.error);
+    return;
+  }
+
+  const book = await db.orm.public.Books.where({ id: id.data }).first();
+  if (!book) {
+    res.status(404).json({ error: `Book ${id.data} not found` });
+    return;
+  }
+
+  const newQuote = await db.orm.public.Quotes.create({
+    ...body.data,
+    bookId: id.data,
+  });
+  res.status(201).json(newQuote);
+});
+
 api.patch("/books/:id", async (req: Request, res: Response) => {
   const id = idParam.safeParse(req.params.id);
   if (!id.success) {
@@ -740,6 +788,28 @@ api.patch("/ratings/:id", async (req: Request, res: Response) => {
   res.json(editRating);
 });
 
+api.patch("/quotes/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+  const body = quoteUpdateSchema.safeParse(req.body);
+  if (!body.success) {
+    sendValidationError(res, body.error);
+    return;
+  }
+
+  const editQuote = await db.orm.public.Quotes.where({ id: id.data }).update(
+    body.data,
+  );
+  if (!editQuote) {
+    res.status(404).json({ error: `Quote ${id.data} not found` });
+    return;
+  }
+  res.json(editQuote);
+});
+
 api.delete("/books/:id", async (req: Request, res: Response) => {
   const id = idParam.safeParse(req.params.id);
   if (!id.success) {
@@ -772,6 +842,23 @@ api.delete("/ratings/:id", async (req: Request, res: Response) => {
     return;
   }
   res.json(deletedRating);
+});
+
+api.delete("/quotes/:id", async (req: Request, res: Response) => {
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) {
+    sendInvalidId(res);
+    return;
+  }
+
+  const deletedQuote = await db.orm.public.Quotes.where({
+    id: id.data,
+  }).delete();
+  if (!deletedQuote) {
+    res.status(404).json({ error: `Quote ${id.data} not found` });
+    return;
+  }
+  res.json(deletedQuote);
 });
 
 api.patch("/series/:id", async (req: Request, res: Response) => {
