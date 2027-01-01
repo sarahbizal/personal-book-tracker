@@ -7,6 +7,7 @@ import AddRatingForm from "../components/books/AddRatingForm";
 import BookDetail from "../components/books/BookDetail";
 import EditBookForm from "../components/books/EditBookForm";
 import EditRatingForm from "../components/books/EditRatingForm";
+import QuoteForm from "../components/books/QuoteForm";
 import { useSeries } from "../components/books/useSeries";
 import { useTags } from "../components/books/useTags";
 import ErrorMessage from "../components/layout/ErrorMessage";
@@ -17,6 +18,8 @@ import type {
   BookSeries,
   BookWithRatings,
   NewRating,
+  Quote,
+  QuoteValues,
   Rating,
   RatingChanges,
   Series,
@@ -49,6 +52,9 @@ function BookLoader({ id }: BookLoaderProps) {
   const seriesSuggestions = useSeries(isAdmin === true && isEditing);
   //null means the edit rating form is closed
   const [editingRating, setEditingRating] = useState<Rating | null>(null);
+  const [isAddingQuote, setIsAddingQuote] = useState(false);
+  //null means the edit quote form is closed
+  const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   //Goes up after a save or delete, which reruns the effects that load the book and genres
   const [saveCount, setSaveCount] = useState(0);
@@ -119,7 +125,7 @@ function BookLoader({ id }: BookLoaderProps) {
         body: changes,
       });
       //Reopening the form before the reload finishes would otherwise start from the old values and save them back.
-      //The response has no ratings, tags, or series name, so until then the old ratings stay and the tags are the ones I sent
+      //The response has no ratings, quotes, tags, or series name, so until then the old ratings and quotes stay and the tags are the ones I sent
       setBook(
         (prev) =>
           prev && {
@@ -202,6 +208,82 @@ function BookLoader({ id }: BookLoaderProps) {
     }
   });
 
+  const handleOpenAddQuote = () => {
+    setIsAddingQuote(true);
+  };
+
+  const handleCloseAddQuote = () => {
+    setIsAddingQuote(false);
+  };
+
+  const handleCloseEditQuote = () => {
+    setEditingQuote(null);
+  };
+
+  const handleAddQuote = adminAction(async (values: QuoteValues) => {
+    setIsSaving(true);
+    try {
+      const saved = await fetchJson<Quote>(
+        `/books/${encodeURIComponent(id)}/quotes`,
+        { method: "POST", body: values },
+      );
+      setBook((prev) => prev && { ...prev, quotes: [...prev.quotes, saved] });
+      setIsAddingQuote(false);
+      //Also cancels a reload that started before this save, which would hide the new quote
+      setSaveCount((prev) => prev + 1);
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
+  const handleSaveQuote = adminAction(
+    async (quoteId: number, values: QuoteValues) => {
+      setIsSaving(true);
+      try {
+        const saved = await fetchJson<Quote>(`/quotes/${quoteId}`, {
+          method: "PATCH",
+          body: values,
+        });
+        setBook(
+          (prev) =>
+            prev && {
+              ...prev,
+              quotes: prev.quotes.map((quote) =>
+                quote.id === quoteId ? saved : quote,
+              ),
+            },
+        );
+        setEditingQuote(null);
+        setSaveCount((prev) => prev + 1);
+      } finally {
+        setIsSaving(false);
+      }
+    },
+  );
+
+  const handleDeleteQuote = adminAction(async (quoteId: number) => {
+    setIsSaving(true);
+    try {
+      try {
+        await fetchJson<Quote>(`/quotes/${quoteId}`, { method: "DELETE" });
+      } catch (err) {
+        //Already deleted, like in another tab
+        if (!(err instanceof ApiError && err.status === 404)) throw err;
+      }
+      setBook(
+        (prev) =>
+          prev && {
+            ...prev,
+            quotes: prev.quotes.filter((quote) => quote.id !== quoteId),
+          },
+      );
+      setEditingQuote(null);
+      setSaveCount((prev) => prev + 1);
+    } finally {
+      setIsSaving(false);
+    }
+  });
+
   if (!book) {
     return error ? (
       <ErrorMessage>{error}</ErrorMessage>
@@ -223,6 +305,8 @@ function BookLoader({ id }: BookLoaderProps) {
         onEditBook={isAdmin ? handleOpenEdit : undefined}
         onAddRating={isAdmin ? handleOpenAddRating : undefined}
         onEditRating={isAdmin ? setEditingRating : undefined}
+        onAddQuote={isAdmin ? handleOpenAddQuote : undefined}
+        onEditQuote={isAdmin ? setEditingQuote : undefined}
         isEditDisabled={isSaving}
       />
       {/* Checking isAdmin closes the modal if a 401 logs me out */}
@@ -263,6 +347,27 @@ function BookLoader({ id }: BookLoaderProps) {
             onSubmit={(changes) => handleSaveRating(editingRating.id, changes)}
             onDelete={() => handleDeleteRating(editingRating.id)}
             onCancel={handleCloseEditRating}
+          />
+        )}
+      </Modal>
+      <Modal
+        isOpen={isAdmin === true && isAddingQuote}
+        title="Add quote"
+        onClose={handleCloseAddQuote}
+      >
+        <QuoteForm onSubmit={handleAddQuote} onCancel={handleCloseAddQuote} />
+      </Modal>
+      <Modal
+        isOpen={isAdmin === true && editingQuote !== null}
+        title="Edit quote"
+        onClose={handleCloseEditQuote}
+      >
+        {editingQuote && (
+          <QuoteForm
+            quote={editingQuote}
+            onSubmit={(values) => handleSaveQuote(editingQuote.id, values)}
+            onDelete={() => handleDeleteQuote(editingQuote.id)}
+            onCancel={handleCloseEditQuote}
           />
         )}
       </Modal>

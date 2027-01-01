@@ -5,6 +5,7 @@ import { AuthContext } from "../components/auth/AuthContext";
 import { EMBLEM_PATHS } from "../components/books/clothCovers";
 import type {
   BookWithRatings,
+  Quote,
   Rating,
   ReadStatus,
   Series,
@@ -17,6 +18,7 @@ interface PageArgs {
   isAdmin: boolean;
   readStatus: ReadStatus;
   ratings: Rating[];
+  quotes: Quote[];
   tags: Tag[];
   series: Series | null;
   patchFails: boolean;
@@ -31,6 +33,7 @@ const json = (body: unknown, status = 200) =>
 function fakeServer({
   readStatus,
   ratings: startingRatings,
+  quotes: startingQuotes,
   tags,
   series: startingSeries,
   patchFails,
@@ -49,6 +52,7 @@ function fakeServer({
     seriesId: startingSeries?.id ?? null,
     seriesPosition: startingSeries ? 1 : null,
     ratings: startingRatings,
+    quotes: startingQuotes,
     tags,
     series: startingSeries,
   };
@@ -88,6 +92,32 @@ function fakeServer({
       isSaved = true;
       return json(book.ratings.find((rating) => rating.id === ratingId));
     }
+    if (url.endsWith("/books/1/quotes")) {
+      const added = { id: 3, ...JSON.parse(String(init?.body)) };
+      book = { ...book, quotes: [...book.quotes, added] };
+      isSaved = true;
+      return json(added, 201);
+    }
+    const quoteId = Number(url.match(/\/quotes\/(\d+)$/)?.[1]);
+    if (quoteId) {
+      const old = book.quotes.find((quote) => quote.id === quoteId);
+      const isDelete = init?.method === "DELETE";
+      if (isDelete && deleteResult === "already gone") {
+        isSaved = true;
+        return json({ error: `Quote ${quoteId} not found` }, 404);
+      }
+      const saved = isDelete
+        ? old
+        : { ...old, ...JSON.parse(String(init?.body)) };
+      book = {
+        ...book,
+        quotes: isDelete
+          ? book.quotes.filter((quote) => quote.id !== quoteId)
+          : book.quotes.map((quote) => (quote.id === quoteId ? saved : quote)),
+      };
+      isSaved = true;
+      return json(saved);
+    }
     if (!url.endsWith("/books/1")) return json({ error: "Not found" }, 404);
     if (init?.method === "PATCH") {
       if (patchFails) return json({ error: "Something went wrong" }, 500);
@@ -120,10 +150,11 @@ function fakeServer({
       };
       book = { ...book, seriesId: book.series?.id ?? null };
       isSaved = true;
-      //The real PATCH sends the book without its ratings, tags, or series. JSON drops undefined fields
+      //The real PATCH sends the book without its ratings, quotes, tags, or series. JSON drops undefined fields
       return json({
         ...book,
         ratings: undefined,
+        quotes: undefined,
         tags: undefined,
         series: undefined,
       });
@@ -146,6 +177,7 @@ const meta: Meta<PageArgs> = {
     isAdmin: true,
     readStatus: "read",
     ratings: [],
+    quotes: [],
     tags: [],
     series: null,
     patchFails: false,
@@ -559,8 +591,96 @@ export const FailedDeleteKeepsRating: Story = {
   },
 };
 
+const twoQuotes: Quote[] = [
+  { id: 1, text: "Fear is the mind-killer.", page: 8 },
+  { id: 2, text: "The spice must flow.", page: null },
+];
+
+//In these four the reload never finishes, so they only pass if the page updates the quotes itself
+export const AddFirstQuote: Story = {
+  args: { reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByText("No quotes yet")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Add quote" }));
+    const dialog = within(canvas.getByRole("dialog", { name: "Add quote" }));
+    await userEvent.type(dialog.getByLabelText("Quote"), "Long live the fighters");
+    await userEvent.type(dialog.getByLabelText("Page (optional)"), "412");
+    await userEvent.click(dialog.getByRole("button", { name: "Save quote" }));
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "Long live the fightersPage 412",
+    );
+  },
+};
+
+export const EditOneQuote: Story = {
+  args: { quotes: twoQuotes, reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Edit quote: The spice/ }),
+    );
+    const dialog = within(canvas.getByRole("dialog", { name: "Edit quote" }));
+    await userEvent.type(dialog.getByLabelText("Page (optional)"), "90");
+    await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    const [first, second] = canvas.getAllByRole("listitem");
+    await expect(first).toHaveTextContent("Page 8");
+    await expect(second).toHaveTextContent("The spice must flow.Page 90");
+  },
+};
+
+export const DeleteOneQuote: Story = {
+  args: { quotes: twoQuotes, reloadAfterSave: "never finishes" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Edit quote: Fear/ }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Delete quote" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "The spice must flow.",
+    );
+  },
+};
+
+export const DeleteQuoteAlreadyGone: Story = {
+  args: {
+    quotes: twoQuotes,
+    deleteResult: "already gone",
+    reloadAfterSave: "never finishes",
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Edit quote: Fear/ }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Delete quote" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Yes, delete it" }),
+    );
+
+    await waitFor(() =>
+      expect(canvas.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(
+      "The spice must flow.",
+    );
+  },
+};
+
 export const ViewerHasNoEditButtons: Story = {
-  args: { isAdmin: false, ratings: twoRatings },
+  args: { isAdmin: false, ratings: twoRatings, quotes: twoQuotes },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { name: "Dune" });
     await expect(

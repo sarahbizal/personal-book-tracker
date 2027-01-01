@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toRatingValues } from "../../bookForm";
 import type { Rating, RatingChanges, RatingFormValues } from "../../types/book";
 import Button from "../layout/Button";
+import ConfirmDelete from "../layout/ConfirmDelete";
 import ErrorMessage from "../layout/ErrorMessage";
 import RatingFields from "./RatingFields";
 
@@ -11,9 +12,6 @@ interface EditRatingFormProps {
   onDelete: () => Promise<void>;
   onCancel: () => void;
 }
-
-//Outside the component so it's the same function every render. Otherwise React would call it again each time
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 function EditRatingForm({
   rating,
@@ -85,46 +83,16 @@ function EditRatingForm({
   };
 
   const handleKeep = () => {
-    setError(null);
     setIsConfirmingDelete(false);
     setHasKept(true);
   };
 
-  const handleDelete = async () => {
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      await onDelete();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  //Replaces the form, because pressing Enter in a field could still save it
   if (isConfirmingDelete) {
     return (
-      <div className="flex flex-col gap-7">
-        {/* The button that had focus is gone, so this keeps keyboard and screen reader users in place */}
-        <p ref={focusOnMount} tabIndex={-1}>
-          Delete this rating? Your stars, finish date, and review can't be
-          brought back.
-        </p>
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-        <div className="flex flex-wrap gap-3">
-          <Button
-            variant="primary"
-            isDisabled={isSubmitting}
-            onClick={handleDelete}
-          >
-            {isSubmitting ? "Deleting..." : "Yes, delete it"}
-          </Button>
-          <Button isDisabled={isSubmitting} onClick={handleKeep}>
-            Keep it
-          </Button>
-        </div>
-      </div>
+      <ConfirmDelete onDelete={onDelete} onKeep={handleKeep}>
+        Delete this rating? Your stars, finish date, and review can't be
+        brought back.
+      </ConfirmDelete>
     );
   }
 

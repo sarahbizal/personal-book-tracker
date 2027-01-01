@@ -1,17 +1,20 @@
 import { Link, useLocation } from "react-router";
 import feather from "../../assets/feather.svg";
-import type { BookWithRatings, Rating } from "../../types/book";
+import type { BookWithRatings, Quote, Rating } from "../../types/book";
 import Button from "../layout/Button";
 import ClothCover from "./ClothCover";
+import QuoteItem from "./QuoteItem";
 import RatingItem from "./RatingItem";
 import TagList from "./TagList";
 
 interface BookDetailProps {
   book: BookWithRatings;
-  //All three are left out for viewers, who can't edit
+  //These are all left out for viewers, who can't edit
   onEditBook?: () => void;
   onAddRating?: () => void;
   onEditRating?: (rating: Rating) => void;
+  onAddQuote?: () => void;
+  onEditQuote?: (quote: Quote) => void;
   isEditDisabled?: boolean;
 }
 
@@ -20,6 +23,8 @@ function BookDetail({
   onEditBook,
   onAddRating,
   onEditRating,
+  onAddQuote,
+  onEditQuote,
   isEditDisabled = false,
 }: BookDetailProps) {
   const { state } = useLocation();
@@ -116,6 +121,35 @@ function BookDetail({
             </ul>
           )}
         </section>
+        {(book.quotes.length > 0 || onAddQuote) && (
+          <section className="flex flex-col items-start gap-4">
+            <h2>Favorite Quotes</h2>
+            {book.quotes.length === 0 ? (
+              <p>No quotes yet</p>
+            ) : (
+              <ul className="flex flex-col gap-6 self-stretch">
+                {book.quotes.map((quote) => (
+                  <QuoteItem
+                    key={quote.id}
+                    text={quote.text}
+                    page={quote.page}
+                    onEdit={onEditQuote && (() => onEditQuote(quote))}
+                    isEditDisabled={isEditDisabled}
+                  />
+                ))}
+              </ul>
+            )}
+            {onAddQuote && (
+              <Button
+                opensDialog
+                isDisabled={isEditDisabled}
+                onClick={onAddQuote}
+              >
+                Add quote
+              </Button>
+            )}
+          </section>
+        )}
       </div>
     </article>
   );

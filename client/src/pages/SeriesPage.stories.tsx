@@ -81,6 +81,7 @@ function fakeServer({
         seriesId: 1,
         seriesPosition: 1,
         ratings: [],
+        quotes: [],
         tags: [],
         series: { id: 1, name: "The Locked Tomb", rating: 5 },
       });
